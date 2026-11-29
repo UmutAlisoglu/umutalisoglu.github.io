@@ -33,9 +33,29 @@
         <p class="pcb-hint">A local .pcbart file keeps both sides editable. Save a copy before opening another board.</p>
         <p class="pcb-project-status" role="status" data-project-status></p>
       </div>
-      <form class="pcb-layout" autocomplete="off"><div class="pcb-controls">
-        <ol class="pcb-steps" aria-label="How it works"><li><b>1</b>Add an image</li><li><b>2</b>Pick a look</li><li><b>3</b>Download</li></ol>
-        <div class="pcb-template-wrap"><p class="pcb-template-title">Or start from a template</p><div class="pcb-templates"></div></div>
+      <form class="pcb-layout" autocomplete="off">
+        <div class="pcb-board-setup">
+          <fieldset class="pcb-group">
+            <legend>Board size <small data-board-size>85 × 55 mm</small></legend>
+            <div class="pcb-presets" role="radiogroup" aria-label="Board size"></div>
+            <div class="pcb-custom" data-custom hidden>
+              <label class="pcb-field">Shape<select name="shape"><option value="rectangle">Rectangle</option><option value="rounded">Rounded corners</option><option value="circle">Circle</option></select></label>
+              <div class="pcb-row" data-rectangle-size>
+                <label class="pcb-field">Width<span class="pcb-unit"><input name="width" type="number" min="5" max="300" step="0.5" value="85"><span>mm</span></span></label>
+                <label class="pcb-field">Height<span class="pcb-unit"><input name="height" type="number" min="5" max="300" step="0.5" value="55"><span>mm</span></span></label>
+              </div>
+              <label class="pcb-field" data-circle-size hidden>Diameter<span class="pcb-unit"><input name="diameter" type="number" min="5" max="300" step="0.5" value="50"><span>mm</span></span></label>
+              <label class="pcb-field">Corner radius<span class="pcb-unit"><input name="radius" type="number" min="0.5" max="40" step="0.5" value="3"><span>mm</span></span></label>
+            </div>
+            <p class="pcb-board-error" data-board-error role="status" hidden></p>
+          </fieldset>
+          <details class="pcb-more pcb-template-wrap" id="pcb-templates">
+            <summary>Design templates</summary>
+            <div class="pcb-more-body pcb-templates"></div>
+          </details>
+        </div>
+
+      <div class="pcb-controls" data-artwork-controls role="region" aria-label="Board artwork" tabindex="-1">
 
         <div class="pcb-side-wrap">
         <div class="pcb-sides" role="tablist" aria-label="Board side to design">
@@ -45,7 +65,7 @@
 
         <div class="pcb-side-panel" id="pcb-side-panel" role="tabpanel" aria-labelledby="pcb-tab-front">
           <fieldset class="pcb-group">
-            <legend>1 · Image for the <span data-side-label>front</span></legend>
+            <legend>Image for the <span data-side-label>front</span></legend>
             <label class="pcb-drop"><input id="pcb-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,image/bmp"><span class="pcb-drop-icon" aria-hidden="true">⇪</span><span><strong data-drop-title>Choose or drop your image</strong><small class="pcb-drop-name">Sample business card</small></span></label>
             <button type="button" class="pcb-crop-open" data-mode-switch="crop"><span aria-hidden="true">⤧</span><span><strong>Crop on the board</strong><small>Drag and zoom until it fits <span data-board-size>85 × 55 mm</span></small></span></button>
             <p class="pcb-hint">Logos, drawings and bold, high-contrast images work best. You can also paste an image. <button type="button" id="pcb-plain" class="pcb-link">Leave this side plain</button><span data-sample-sep> · </span><button type="button" id="pcb-sample" class="pcb-link">Start over with the sample</button></p>
@@ -59,7 +79,7 @@
           </fieldset>
 
           <fieldset class="pcb-group">
-            <legend>2 · Look</legend>
+            <legend>Look</legend>
             <div class="pcb-styles" role="radiogroup" aria-label="Look for this side"></div>
             <label class="pcb-check pcb-swap"><input name="invert" type="checkbox"> Swap light and dark <small>for dark logos on white paper</small></label>
           </fieldset>
@@ -89,18 +109,7 @@
         </div>
 
         <fieldset class="pcb-group pcb-shared">
-          <legend>3 · Board <small>both sides</small></legend>
-          <div class="pcb-presets" role="radiogroup" aria-label="Board size"></div>
-          <div class="pcb-custom" data-custom hidden>
-            <div class="pcb-row">
-              <label class="pcb-field">Width<span class="pcb-unit"><input name="width" type="number" min="5" max="300" step="0.5" value="85"><span>mm</span></span></label>
-              <label class="pcb-field">Height<span class="pcb-unit"><input name="height" type="number" min="5" max="300" step="0.5" value="55"><span>mm</span></span></label>
-            </div>
-            <div class="pcb-row">
-              <label class="pcb-field">Shape<select name="shape"><option value="rectangle">Rectangle</option><option value="rounded">Rounded corners</option><option value="circle">Circle</option></select></label>
-              <label class="pcb-field">Corner radius<span class="pcb-unit"><input name="radius" type="number" min="0.5" max="40" step="0.5" value="3"><span>mm</span></span></label>
-            </div>
-          </div>
+          <legend>Board finish <small>both sides</small></legend>
           <div class="pcb-field">Solder mask colour<div class="pcb-swatches" role="radiogroup" aria-label="Solder mask colour"></div></div>
           <div class="pcb-field">Metal finish<div class="pcb-segment pcb-metal" role="radiogroup" aria-label="Metal finish"></div></div>
           <details class="pcb-more" data-more="board">
@@ -111,10 +120,9 @@
             </div>
           </details>
         </fieldset>
-        <div class="pcb-mobile-bar"><button type="button" class="button secondary" data-goto-preview>See the board <span aria-hidden="true">↑</span></button><button type="button" class="button primary" data-download-mini disabled>Download ZIP <span aria-hidden="true">↓</span></button></div>
       </div>
 
-      <div class="pcb-output">
+      <div class="pcb-output" role="region" aria-label="Board preview controls" tabindex="-1">
         <div class="pcb-toolbar">
           <div class="pcb-segment" role="group" aria-label="Side shown in the preview"><button type="button" data-show="front" aria-pressed="true">Front</button><button type="button" data-show="back" aria-pressed="false">Back</button><button type="button" data-show="both" aria-pressed="false">Both</button></div>
           <div class="pcb-segment" role="group" aria-label="What the stage shows"><button type="button" data-mode="preview" aria-pressed="true">Preview</button><button type="button" data-mode="crop" aria-pressed="false">Crop</button></div>
@@ -148,13 +156,19 @@
         </section>
         <div class="pcb-actions"><button type="button" id="pcb-download" class="button primary" disabled>Download Gerber ZIP <span aria-hidden="true">↓</span></button><button type="button" id="pcb-save-preview" class="button secondary">Save preview</button></div>
         <p class="pcb-hint">Upload the ZIP unchanged to JLCPCB, PCBWay or Aisler and pick the same mask colour and metal finish. <a href="#order">How to order</a></p>
-      </div></form>
+      </div>
+      <div class="pcb-mobile-bar">
+        <button type="button" class="button secondary" data-goto-artwork>Artwork</button>
+        <button type="button" class="button secondary" data-goto-preview>Preview</button>
+        <button type="button" class="button primary" data-download-mini disabled>Download ZIP</button>
+      </div>
+      </form>
       <noscript><p class="pcb-hint">PCB Art Studio needs JavaScript to read your image and draw the board.</p></noscript>
     </section>
 
     <a class="nfc-promo" href="/projects/pcb-art-studio/nfc-card/"><span class="nfc-promo-icon" aria-hidden="true">)))</span><span><strong>New: NFC Card Builder</strong><small>A business card with a real NFC chip and antenna. Type your details, order it with the chip soldered on, then write your link to it from the browser.</small></span><span class="nfc-promo-arrow" aria-hidden="true">→</span></a>
 
-    <section class="story-section"><div><p class="eyebrow">HOW IT WORKS</p><h2>Four materials.<br>One picture.</h2></div><div><p>A circuit board is made of only a few visible materials. PCB Art Studio sorts your image into tones and gives each tone one of them.</p><h3>Solder mask over bare board</h3><p>The darkest look: the coloured lacquer sits directly on the board.</p><h3>Solder mask over copper</h3><p>The same colour, a shade brighter, because copper shines through the mask.</p><h3>Exposed metal</h3><p>No mask, so the copper is plated: gold with ENIG, silver with HASL.</p><h3>Silkscreen and bare board</h3><p>White (or black) print on top, or bare board material with nothing on it.</p></div></section>
+    <section class="story-section"><div><p class="eyebrow">HOW IT WORKS</p><h2>Five finishes.<br>One picture.</h2></div><div><p>PCB Art Studio sorts your image into tones and maps each tone to a finish. Load the <a class="pcb-link" href="?template=swatches#pcb-templates">material swatch template</a> to compare all five and export a sample board.</p><h3>Solder mask over bare board</h3><p>The darkest look: the coloured lacquer sits directly on the board.</p><h3>Solder mask over copper</h3><p>The same colour, a shade brighter, because copper shines through the mask.</p><h3>Exposed metal</h3><p>No mask, so the copper is plated: gold with ENIG, silver with HASL.</p><h3>Silkscreen and bare board</h3><p>White (or black) print on top, or bare board material with nothing on it.</p></div></section>
 
     <section class="release-panel" id="order"><div><p class="eyebrow">FROM FILE TO BOARD</p><h2>Ready to order.</h2><p>The ZIP contains Gerbers for a two-layer board. Design the back as you see it after turning the board over. The export mirrors the bottom layers for the maker. Use the Gerber artwork view to inspect both sides at the exported detail, then check the preflight result for your chosen profile.</p></div><div><ol class="steps-list"><li><h3>Download the Gerber ZIP</h3><p>Pick your shape, crop your images and choose tones and colours for each side. Any preflight warnings go in the order notes. Nothing is uploaded while you design.</p></li><li><h3>Upload it to a board maker</h3><p>For example JLCPCB, PCBWay or Aisler. Keep the ZIP as it is and check their Gerber viewer before ordering.</p></li><li><h3>Match the preview</h3><p>Choose the same solder mask colour and, if you used exposed metal, ENIG for gold or HASL for silver. Pick the option to leave out the order number so the maker does not print it on your art.</p></li></ol></div></section>
 
