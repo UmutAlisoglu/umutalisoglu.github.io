@@ -49,10 +49,10 @@ export function createOCREngine(signal, onProgress) {
       await request('initialize', { langs: language, oem: 1, config: {} });
       await request('setParameters', { params: { tessedit_pageseg_mode: String(layout), preserve_interword_spaces: '1', user_defined_dpi: '300' } });
     },
-    async recognize(blob) {
+    async recognize(blob, output = { text: true }) {
       const image = new Uint8Array(await blob.arrayBuffer());
       signal.throwIfAborted();
-      return request('recognize', { image, options: {}, output: { text: true } }, [image.buffer]);
+      return request('recognize', { image, options: {}, output }, [image.buffer]);
     },
     close,
   };

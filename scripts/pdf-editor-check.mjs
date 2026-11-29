@@ -145,6 +145,50 @@ try {
   await page.screenshot({ path: resolve(out, 'studio-1440.png'), fullPage: true });
   console.log('PASS Adobe-style studio tools: highlight, draw, shape, whiteout, signature dialog, stamp, undo/redo, rotate & blank page.');
 
+  // Find & Replace across pages + double-click to type on empty space.
+  await page.locator('#pe-clear').click();
+  await page.locator('#pe-sample').click(); await ready();
+  await page.locator('#pe-tool-find').click();
+  await page.locator('#pe-find-input').fill('14 days');
+  await page.waitForFunction(() => document.querySelector('#pe-find-count').textContent.includes('of 2'));
+  await page.locator('#pe-replace-input').fill('30 days');
+  await page.locator('#pe-replace-all').click();
+  await page.locator('#pe-find-close').click();
+  await page.locator('#pe-overlay').dblclick({ position: { x: 80, y: 380 } });
+  await page.locator('.pe-input').fill('Non-fillable entry');
+  await page.locator('.pe-input').press('Enter');
+  const replacedPdf = await saved(() => page.locator('#pe-download').click());
+  const [rp1, rp2] = await textOf(replacedPdf.bytes);
+  assert.match(rp1, /30 days/); assert.match(rp1, /Non-fillable entry/);
+  assert.match(rp2, /30 days/);
+  console.log('PASS Find & Replace across pages and double-click to type.');
+
+  // Scanned / image-only PDF: inline OCR bar appears, runs locally, and makes words clickable & editable.
+  const scanPng = Buffer.from(await page.evaluate(async () => {
+    const c = document.createElement('canvas'); c.width = 900; c.height = 360;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.fillStyle = '#111111'; ctx.font = 'bold 46px Arial, sans-serif';
+    ctx.fillText('INVOICE TOTAL 250 EUR', 60, 180);
+    const blob = await new Promise(resolve => c.toBlob(resolve, 'image/png'));
+    return [...new Uint8Array(await blob.arrayBuffer())];
+  }));
+  const scanDoc = await PDFDocument.create();
+  const scanPage = scanDoc.addPage([600, 240]);
+  const scanImg = await scanDoc.embedPng(scanPng);
+  scanPage.drawImage(scanImg, { x: 0, y: 0, width: 600, height: 240 });
+  await page.locator('#pe-clear').click();
+  await page.locator('#pe-input').setInputFiles({ name: 'scanned-invoice.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await scanDoc.save()) });
+  await page.waitForFunction(() => document.querySelector('#advanced-workspace').getAttribute('aria-busy') === 'false' && !document.querySelector('#pe-ocr-bar').hidden, null, { timeout: 30000 });
+  await page.locator('#pe-ocr-run').click();
+  await page.waitForFunction(() => document.querySelectorAll('#pe-overlay .pe-seg').length > 0 && document.querySelector('#advanced-workspace').getAttribute('aria-busy') === 'false', null, { timeout: 90000 });
+  await page.locator('#pe-overlay .pe-seg').first().click();
+  await page.locator('.pe-input').fill('INVOICE TOTAL 999 EUR');
+  await page.locator('.pe-input').press('Enter');
+  const ocrEditedPdf = await saved(() => page.locator('#pe-download').click());
+  assert.match((await textOf(ocrEditedPdf.bytes))[0], /INVOICE TOTAL 999 EUR/);
+  console.log('PASS local OCR turns image-only non-fillable PDF text into clickable, editable words.');
+
   // Own upload, bad files, zoom and mobile layouts.
   await page.locator('#pe-clear').click();
   assert.equal(await page.locator('#pe-editor').isVisible(), false);

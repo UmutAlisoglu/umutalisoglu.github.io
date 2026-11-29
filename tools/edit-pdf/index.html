@@ -72,6 +72,10 @@
 
             <div class="pe-nav-ribbon">
               <div class="pe-group">
+                <button id="pe-tool-find" class="button secondary" type="button" aria-expanded="false" aria-controls="pe-find-bar" title="Find and replace text (Ctrl+F)">Find</button>
+                <button id="pe-tool-ocr" class="button secondary" type="button" aria-expanded="false" aria-controls="pe-ocr-bar" title="Recognize scanned text on this page">OCR</button>
+              </div>
+              <div class="pe-group">
                 <button id="pe-undo" class="button secondary pe-icon-btn" type="button" disabled title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
                 <button id="pe-redo" class="button secondary pe-icon-btn" type="button" disabled title="Redo (Ctrl+Y)" aria-label="Redo">↷</button>
               </div>
@@ -89,6 +93,35 @@
                 <button id="pe-zoom" class="pe-zoom-btn" type="button" title="Reset zoom to 100%" aria-live="polite">100%</button>
                 <button id="pe-zoom-in" class="button secondary pe-icon-btn" type="button" aria-label="Zoom in">+</button>
               </div>
+            </div>
+          </div>
+
+          <div id="pe-find-bar" class="pe-strip pe-find-bar" hidden role="region" aria-label="Find and replace">
+            <input id="pe-find-input" type="search" placeholder="Find word or phrase…" aria-label="Find word or phrase" maxlength="200">
+            <input id="pe-replace-input" type="text" placeholder="Replace with…" aria-label="Replace with" maxlength="200">
+            <label class="pe-check"><input id="pe-find-case" type="checkbox"> Match case</label>
+            <span id="pe-find-count" class="pe-muted" role="status" aria-live="polite"></span>
+            <div class="pe-group">
+              <button id="pe-find-prev" class="button secondary pe-icon-btn" type="button" title="Previous match" aria-label="Previous match">↑</button>
+              <button id="pe-find-next" class="button secondary pe-icon-btn" type="button" title="Next match" aria-label="Next match">↓</button>
+              <button id="pe-replace-one" class="button secondary" type="button">Replace</button>
+              <button id="pe-replace-all" class="button primary" type="button">Replace all</button>
+              <button id="pe-find-close" class="button secondary pe-icon-btn" type="button" aria-label="Close find and replace">×</button>
+            </div>
+          </div>
+
+          <div id="pe-ocr-bar" class="pe-strip pe-ocr-bar" hidden role="region" aria-label="Recognize scanned text">
+            <span class="pe-ocr-msg"><strong>Scanned or image-only page?</strong> Make its words clickable and editable locally.</span>
+            <label class="pe-ocr-lang-label">Language
+              <select id="pe-ocr-lang">
+                <option value="eng">English</option>
+                <option value="deu">German</option>
+                <option value="tur">Turkish</option>
+              </select>
+            </label>
+            <div class="pe-group">
+              <button id="pe-ocr-run" class="button primary" type="button">Recognize text (OCR)</button>
+              <button id="pe-ocr-cancel" class="button secondary" type="button" hidden>Cancel</button>
             </div>
           </div>
 
@@ -203,13 +236,13 @@
         <h2 id="guide-title">Three steps, no upload.</h2>
         <ol class="steps-list">
           <li><h3>Open any unlocked PDF</h3><p>Pages render crisply in your browser with selectable lines, interactive form fields and page thumbnails on the left.</p></li>
-          <li><h3>Edit, sign, draw or organize</h3><p>Click text to fix typos, fill form fields, highlight, draw freehand, drop shapes or stamps, add images or create a signature, and rotate or reorder pages.</p></li>
+          <li><h3>Edit, sign, draw or organize</h3><p>Click any line to change words, double-click anywhere on a non-fillable form to type, use Find &amp; Replace across pages, or run Recognize text (OCR) on scans. Sign, highlight, draw, stamp and rearrange pages too.</p></li>
           <li><h3>Export a clean PDF</h3><p>Everything else in the document stays intact. Tick “Remove covered &amp; whited-out text completely” when redacting sensitive details.</p></li>
         </ol>
       </div>
       <aside class="limit-note">
         <h3>Good to know</h3>
-        <p>Existing text edits patch one line at a time using Helvetica, Times, Courier or Noto Sans. Scanned pages have no selectable text to click, though you can still highlight, draw, white out, sign, stamp and add text over them — or run <a href="/tools/extract-text/">Extract text</a> first.</p>
+        <p>Existing text edits cover the original words with the page colour and draw your replacement in Helvetica, Times, Courier or Noto Sans. On scanned or image-only PDFs, click <strong>Recognize text (OCR)</strong> to make words directly clickable—or double-click anywhere to type.</p>
         <h3>Next steps</h3>
         <p>Need to combine several files first? Open <a href="/tools/merge-pdf/">Merge PDFs</a>. Need a smaller upload? Try <a href="/tools/compress-pdf/">Compress PDF</a>.</p>
         <a class="text-link" href="/contact/">Found a bug? →</a>
@@ -223,7 +256,7 @@
         <details><summary>Can I sign, draw, highlight and fill forms?</summary><p>Yes. Use Sign to draw with your mouse or finger, type a signature or upload a PNG. Highlight, Draw, Shapes, Whiteout, Stamps, Image insert and interactive AcroForm fields all export cleanly into the downloaded PDF.</p></details>
         <details><summary>Is whited-out or replaced text really gone?</summary><p>By default, whiteouts and text patches cover the original layer underneath. If you are redacting private information, tick “Remove covered &amp; whited-out text completely” so edited pages are flattened and original words are permanently removed.</p></details>
         <details><summary>Can I rotate, delete, duplicate or reorder pages?</summary><p>Yes. Use the Pages rail on the left to rotate 90°, insert a blank page, duplicate, move pages up or down, or delete pages before downloading.</p></details>
-        <details><summary>What happens to digital signatures and scanned PDFs?</summary><p>Modifying a signed PDF invalidates cryptographic signatures, which is standard. Scanned pages are images without selectable text, so you can sign, annotate, white out and add text on top.</p></details>
+        <details><summary>What happens to digital signatures and scanned PDFs?</summary><p>Modifying a signed PDF invalidates cryptographic signatures, which is standard. For scanned or image-only non-fillable PDFs, click <strong>Recognize text (OCR)</strong> to detect words locally so you can click and change them—or double-click anywhere to type on top.</p></details>
       </div>
     </section>
 

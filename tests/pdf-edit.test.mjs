@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
-import { groupTextItems, coverQuad, sampleColors, viewPlacement, describeFont, standardFontName, buildEditedPdf, needsUnicode, fromHex, toHex } from '../src/fileforge/pdf-edit.js';
+import { groupTextItems, coverQuad, sampleColors, viewPlacement, describeFont, standardFontName, buildEditedPdf, needsUnicode, fromHex, toHex, ocrBlocksToSegments, replaceTextMatches } from '../src/fileforge/pdf-edit.js';
 
 const item = (str, x, y, width, fs = 12, fontName = 'f1', extra = {}) => ({ str, transform: [fs, 0, 0, fs, x, y], width, fontName, ...extra });
 
@@ -199,4 +199,40 @@ test('AcroForm text and checkbox values are preserved and filled cleanly', async
   const outForm = outDoc.getForm();
   assert.equal(outForm.getTextField('full_name').getText(), 'Umut Alisoglu');
   assert.equal(outForm.getCheckBox('agree').isChecked(), true);
+});
+
+test('ocrBlocksToSegments converts recognized line boxes into PDF user-space segments', () => {
+  const vp = {
+    width: 600,
+    height: 800,
+    convertToPdfPoint: (vx, vy) => [vx, 800 - vy],
+  };
+  const blocks = [
+    {
+      paragraphs: [
+        {
+          lines: [
+            { text: '  Total: 120 EUR \n', confidence: 92, bbox: { x0: 100, y0: 200, x1: 420, y1: 240 }, baseline: { x0: 100, y0: 232, x1: 420, y1: 232 } },
+            { text: 'noise', confidence: 8, bbox: { x0: 10, y0: 10, x1: 40, y1: 20 } },
+            { text: '   ', confidence: 90, bbox: { x0: 10, y0: 10, x1: 40, y1: 20 } },
+          ],
+        },
+      ],
+    },
+  ];
+  const segs = ocrBlocksToSegments(blocks, 1200, 1600, vp);
+  assert.equal(segs.length, 1);
+  assert.equal(segs[0].str, 'Total: 120 EUR');
+  assert.equal(segs[0].ocr, true);
+  assert.equal(segs[0].x, 50);
+  assert.equal(segs[0].y, 684);
+  assert.equal(segs[0].width, 160);
+  assert.equal(segs[0].fontSize, 17);
+});
+
+test('replaceTextMatches escapes special characters and supports case sensitivity', () => {
+  assert.deepEqual(replaceTextMatches('Due: 440.00 EUR (net)', '440.00 EUR', '500.00 EUR'), { text: 'Due: 500.00 EUR (net)', count: 1 });
+  assert.deepEqual(replaceTextMatches('Hello hello', 'hello', 'hi', { caseSensitive: true }), { text: 'Hello hi', count: 1 });
+  assert.deepEqual(replaceTextMatches('Hello hello', 'hello', 'hi', { caseSensitive: false }), { text: 'hi hi', count: 2 });
+  assert.deepEqual(replaceTextMatches('Keep this', '', 'x'), { text: 'Keep this', count: 0 });
 });

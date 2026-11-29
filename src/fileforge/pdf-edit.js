@@ -9,7 +9,7 @@ export const EDIT_LIMIT = 25 * 1024 * 1024;
 export const PAGE_LIMIT = 200;
 
 // Vertical extent of a line, as fractions of the font size (above and below the baseline).
-const ASCENT = 0.86, DESCENT = 0.24, PAD = 0.9;
+const ASCENT = 0.86, DESCENT = 0.24, PAD = 1.3;
 
 const STANDARD = {
   sans: ['Helvetica', 'HelveticaBold', 'HelveticaOblique', 'HelveticaBoldOblique'],
@@ -452,4 +452,60 @@ export async function buildEditedPdf(bytes, edits, { flat = new Map(), pageOps =
     }
   }
   return { bytes: await doc.save(), warnings: [...new Set(warnings)], changed };
+}
+
+export function ocrBlocksToSegments(blocks, imageWidth, imageHeight, viewport) {
+  if (!Array.isArray(blocks) || !imageWidth || !imageHeight || !viewport) return [];
+  const sx = viewport.width / imageWidth, sy = viewport.height / imageHeight;
+  const out = [];
+  for (const block of blocks) {
+    for (const para of block?.paragraphs || []) {
+      for (const line of para?.lines || []) {
+        const str = String(line?.text || '').replace(/[\r\n\t]+/g, ' ').trim();
+        if (!str) continue;
+        if (typeof line.confidence === 'number' && line.confidence < 15) continue;
+        const b = line.bbox;
+        if (!b || (b.x1 - b.x0) < 4 || (b.y1 - b.y0) < 4) continue;
+        const vx0 = b.x0 * sx, vx1 = b.x1 * sx, vy0 = b.y0 * sy, vy1 = b.y1 * sy;
+        const base = line.baseline;
+        const vyBase = (base && Number.isFinite(base.y0) && Number.isFinite(base.y1) && base.y0 >= b.y0 && base.y0 <= b.y1 + 6)
+          ? ((base.y0 + base.y1) * 0.5 * sy)
+          : (vy1 - (vy1 - vy0) * 0.18);
+        const startPdf = viewport.convertToPdfPoint(vx0, vyBase);
+        const endPdf = viewport.convertToPdfPoint(vx1, vyBase);
+        const topPdf = viewport.convertToPdfPoint(vx0, vy0);
+        const botPdf = viewport.convertToPdfPoint(vx0, vy1);
+        const width = Math.max(4, Math.hypot(endPdf[0] - startPdf[0], endPdf[1] - startPdf[1]));
+        const height = Math.hypot(topPdf[0] - botPdf[0], topPdf[1] - botPdf[1]);
+        const angle = Math.atan2(endPdf[1] - startPdf[1], endPdf[0] - startPdf[0]);
+        const fontSize = Math.max(6, Math.min(96, Math.round(height * 0.85 * 10) / 10));
+        out.push({
+          id: `ocr${out.length}`,
+          str,
+          x: startPdf[0],
+          y: startPdf[1],
+          width,
+          fontSize,
+          angle: Math.abs(angle) < 1e-6 ? 0 : angle,
+          fontName: 'ocr',
+          family: 'sans',
+          bold: false,
+          italic: false,
+          ocr: true,
+        });
+      }
+    }
+  }
+  return out;
+}
+
+export function replaceTextMatches(text, query, replacement = '', { caseSensitive = false } = {}) {
+  const source = String(text ?? '');
+  const needle = String(query ?? '');
+  if (!needle) return { text: source, count: 0 };
+  const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const regex = new RegExp(escaped, caseSensitive ? 'g' : 'gi');
+  let count = 0;
+  const next = source.replace(regex, () => { count++; return String(replacement ?? ''); });
+  return { text: next, count };
 }

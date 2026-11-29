@@ -1,7 +1,7 @@
 import './pdf-editor.css';
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist/build/pdf.mjs';
 import workerURL from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
-import { EDIT_LIMIT, PAGE_LIMIT, buildEditedPdf, coverQuad, fromHex, groupTextItems, needsUnicode, sampleColors, toHex } from './pdf-edit.js';
+import { EDIT_LIMIT, PAGE_LIMIT, buildEditedPdf, coverQuad, fromHex, groupTextItems, needsUnicode, ocrBlocksToSegments, replaceTextMatches, sampleColors, toHex } from './pdf-edit.js';
 import { createSignatureDialog, fileToPdfImage } from './pdf-sign.js';
 import { formatBytes } from './shared.js';
 import { configureToolBridge, invalidateToolResult, publishToolBusy, publishToolResult, publishToolSelection } from './workspace-bridge.js';
@@ -23,6 +23,15 @@ const stage = $('#pe-stage');
 const thumbsPanel = $('#pe-thumbs-panel');
 const thumbsList = $('#pe-thumbs');
 const imgInput = $('#pe-img-input');
+const findBar = $('#pe-find-bar');
+const findInput = $('#pe-find-input');
+const replaceInput = $('#pe-replace-input');
+const findCase = $('#pe-find-case');
+const findCount = $('#pe-find-count');
+const ocrBar = $('#pe-ocr-bar');
+const ocrLang = $('#pe-ocr-lang');
+const ocrRunBtn = $('#pe-ocr-run');
+const ocrCancelBtn = $('#pe-ocr-cancel');
 
 const fields = {
   text: $('#pe-text'),
@@ -86,9 +95,15 @@ let file = null, bytes = null, pdf = null, pages = [], pageNo = 1, zoom = 1;
 let edits = new Map(), formValues = new Map(), savedSignatures = [];
 let uidCount = 0, addCount = 0, selected = null, tool = 'select';
 let docTask = null, view = null, ratio = 1, pixels = null, renderToken = 0, thumbToken = 0, busy = false;
-let segmentsBySource = new Map(), editorInput = null, measure = null, loadToken = 0;
+let segmentsBySource = new Map(), ocrSegmentsBySource = new Map(), editorInput = null, measure = null, loadToken = 0;
 let undoStack = [], redoStack = [];
 let pendingSignature = null, pendingImage = null;
+let ocrJob = null, findMatches = [], findCursor = -1;
+
+const allSegmentsFor = sourceIndex => {
+  if (sourceIndex === null) return [];
+  return [...(segmentsBySource.get(sourceIndex) || []), ...(ocrSegmentsBySource.get(sourceIndex) || [])];
+};
 
 if (embedded) $('#pe-download').textContent = 'Apply edits to workspace →';
 
@@ -198,7 +213,7 @@ async function restoreSnapshot(snap) {
   $('#pe-pages').textContent = `of ${pages.length}`;
   if (samePageView && sameForm) {
     const entry = currentPageEntry();
-    buildOverlay(entry ? (segmentsBySource.get(entry.sourceIndex) || []) : []);
+    buildOverlay(entry ? allSegmentsFor(entry.sourceIndex) : []);
     renderVectorLayer();
   } else {
     await renderThumbs();
@@ -223,13 +238,28 @@ async function redo() {
   report('Redid change.');
 }
 
+function stopOcr() {
+  if (!ocrJob) return;
+  ocrJob.controller.abort();
+  ocrJob.engine?.close();
+  ocrJob = null;
+  ocrCancelBtn.hidden = true;
+  ocrRunBtn.disabled = false;
+  ocrLang.disabled = false;
+}
+
 function resetState() {
+  stopOcr();
   loadToken++; renderToken++; thumbToken++;
   docTask?.destroy().catch(() => {});
   docTask = null; pdf = null; file = null; bytes = null;
   pages = []; edits = new Map(); formValues = new Map();
-  segmentsBySource = new Map(); selected = null;
+  segmentsBySource = new Map(); ocrSegmentsBySource = new Map(); selected = null;
   undoStack = []; redoStack = [];
+  findMatches = []; findCursor = -1;
+  findBar.hidden = true; $('#pe-tool-find').setAttribute('aria-expanded', 'false');
+  ocrBar.hidden = true; $('#pe-tool-ocr').setAttribute('aria-expanded', 'false');
+  findInput.value = ''; replaceInput.value = ''; findCount.textContent = '';
   view = null; pixels = null; pageNo = 1; zoom = 1; addCount = 0;
   pendingSignature = null; pendingImage = null;
   overlay.replaceChildren(); vectorSvg.replaceChildren(); formLayer.replaceChildren(); thumbsList.replaceChildren();
@@ -288,8 +318,8 @@ async function open(source, data) {
     await showPage();
     if (token !== loadToken) return;
     void renderThumbs();
-    const count = segmentsBySource.get(0)?.length ?? 0;
-    report(count ? 'Click any line to edit text, or pick a tool above to highlight, draw, sign or organize pages.' : 'No selectable text found on page 1. You can still highlight, draw, sign, add text or organize pages.');
+    const count = allSegmentsFor(0).length;
+    report(count ? 'Click any line to edit text, or pick a tool above to highlight, draw, sign or organize pages.' : 'No selectable text found on page 1. Use Recognize text (OCR) for scans, double-click anywhere to type, or pick a tool above.');
   } catch (error) {
     if (token !== loadToken) return;
     resetState();
@@ -492,7 +522,7 @@ async function showPage(keep = false) {
   $('#pe-prev').disabled = pageNo <= 1;
   $('#pe-next').disabled = pageNo >= pages.length;
 
-  buildOverlay(segments);
+  buildOverlay(allSegmentsFor(entry.sourceIndex));
   renderVectorLayer();
   if (page) {
     await renderFormWidgets(page, entry);
@@ -500,6 +530,10 @@ async function showPage(keep = false) {
   } else {
     formLayer.replaceChildren();
   }
+  const showOcrPrompt = entry.sourceIndex !== null && allSegmentsFor(entry.sourceIndex).length === 0;
+  ocrBar.hidden = !showOcrPrompt;
+  $('#pe-tool-ocr').setAttribute('aria-expanded', String(!ocrBar.hidden));
+  refreshFindHighlights();
   highlightActiveThumb();
   updatePageActionButtons();
   if (keepKey && edits.has(keepKey)) select(keepKey);
@@ -1121,7 +1155,7 @@ function select(key, seg) {
   if (!key) { selected = null; showProps(null); return; }
 
   const entry = currentPageEntry();
-  const edit = edits.get(key) || ensureEdit(seg || (segmentsBySource.get(entry.sourceIndex) || []).find(item => `${entry.uid}:${item.id}` === key));
+  const edit = edits.get(key) || ensureEdit(seg || allSegmentsFor(entry.sourceIndex).find(item => `${entry.uid}:${item.id}` === key));
   if (!edit) { selected = null; showProps(null); return; }
   selected = edit;
   const node = overlay.querySelector(`[data-key="${CSS.escape(key)}"]`);
@@ -1416,7 +1450,7 @@ function deleteEdit(key) {
   pushUndo();
   edits.delete(key);
   select(null);
-  buildOverlay(segmentsBySource.get(currentPageEntry().sourceIndex) || []);
+  buildOverlay(allSegmentsFor(currentPageEntry().sourceIndex));
   renderVectorLayer();
   updateSummary();
   report('Removed object.');
@@ -1449,7 +1483,7 @@ $('#pe-obj-front').addEventListener('click', () => {
   const val = edits.get(selected.key);
   edits.delete(selected.key);
   edits.set(selected.key, val);
-  buildOverlay(segmentsBySource.get(currentPageEntry().sourceIndex) || []);
+  buildOverlay(allSegmentsFor(currentPageEntry().sourceIndex));
   renderVectorLayer();
   select(selected.key);
 });
@@ -1458,7 +1492,7 @@ $('#pe-obj-back').addEventListener('click', () => {
   pushUndo();
   const entries = [...edits.entries()].filter(([k]) => k !== selected.key);
   edits = new Map([[selected.key, selected], ...entries]);
-  buildOverlay(segmentsBySource.get(currentPageEntry().sourceIndex) || []);
+  buildOverlay(allSegmentsFor(currentPageEntry().sourceIndex));
   renderVectorLayer();
   select(selected.key);
 });
@@ -1470,7 +1504,7 @@ $('#pe-revert').addEventListener('click', () => {
   const key = selected.key;
   selected = null;
   select(null);
-  buildOverlay(segmentsBySource.get(currentPageEntry().sourceIndex) || []);
+  buildOverlay(allSegmentsFor(currentPageEntry().sourceIndex));
   updateSummary();
   report('Line restored to the original.');
   overlay.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus();
@@ -1482,7 +1516,7 @@ $('#pe-remove').addEventListener('click', () => {
   if (selected.kind === 'add') {
     edits.delete(selected.key);
     select(null);
-    buildOverlay(segmentsBySource.get(currentPageEntry().sourceIndex) || []);
+    buildOverlay(allSegmentsFor(currentPageEntry().sourceIndex));
     updateSummary();
     report('Added text deleted.');
     return;
@@ -1492,7 +1526,7 @@ $('#pe-remove').addEventListener('click', () => {
   selected.touched = true;
   const key = selected.key;
   select(null);
-  buildOverlay(segmentsBySource.get(currentPageEntry().sourceIndex) || []);
+  buildOverlay(allSegmentsFor(currentPageEntry().sourceIndex));
   updateSummary();
   report('Line will be removed from the page.');
   overlay.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus();
@@ -1618,6 +1652,24 @@ overlay.addEventListener('click', event => {
   }
 });
 
+overlay.addEventListener('dblclick', event => {
+  if (!pdf || !view || tool !== 'select' || event.target !== overlay) return;
+  const entry = currentPageEntry();
+  const rect = overlay.getBoundingClientRect(), size = 14;
+  const [x, y] = view.convertToPdfPoint(event.clientX - rect.left, event.clientY - rect.top);
+  const edit = {
+    key: `${entry.uid}:${++addCount}`, kind: 'add', pageUid: entry.uid, page: pageNo - 1,
+    x, y: y - size * 0.3, angle: 0, original: '', text: 'New text',
+    removed: false, touched: true, family: 'sans', bold: false, italic: false, size, color: [0, 0, 0],
+  };
+  pushUndo();
+  edits.set(edit.key, edit);
+  overlay.append(addButton(edit));
+  select(edit.key);
+  updateSummary();
+  report('Type your text. Drag to move, or press Alt + arrow keys.');
+});
+
 // Drag-to-create for Highlight, Draw, Shapes, Whiteout
 let activeDrag = null;
 overlay.addEventListener('pointerdown', event => {
@@ -1699,10 +1751,12 @@ document.addEventListener('keydown', event => {
   const editingText = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || event.target?.isContentEditable;
   if ((event.ctrlKey || event.metaKey) && !event.altKey) {
     const k = event.key.toLowerCase();
+    if (k === 'f') { event.preventDefault(); toggleFindBar(true); return; }
     if (k === 'z' && !editingText) { event.preventDefault(); if (event.shiftKey) void redo(); else void undo(); return; }
     if (k === 'y' && !editingText) { event.preventDefault(); void redo(); return; }
   }
   if (event.key === 'Escape') {
+    if (!findBar.hidden) { toggleFindBar(false); return; }
     if (tool !== 'select') { setTool('select'); return; }
     if (selected && !editingText) { select(null); return; }
   }
@@ -1757,6 +1811,274 @@ $('#pe-page-del').addEventListener('click', () => void deleteCurrentPage());
 
 $('#pe-undo').addEventListener('click', () => void undo());
 $('#pe-redo').addEventListener('click', () => void redo());
+
+// ---- Find & Replace across pages -----------------------------------------------------------
+
+function toggleFindBar(open) {
+  const next = open === undefined ? findBar.hidden : open;
+  findBar.hidden = !next;
+  $('#pe-tool-find').setAttribute('aria-expanded', String(next));
+  if (next) {
+    void ensureAllSegmentsLoaded().then(() => { updateFindMatches(); findInput.focus(); findInput.select(); });
+  } else {
+    findMatches = []; findCursor = -1; findCount.textContent = '';
+    refreshFindHighlights();
+  }
+}
+
+async function ensureAllSegmentsLoaded() {
+  if (!pdf) return;
+  for (const op of pages) {
+    if (op.sourceIndex !== null && !segmentsBySource.has(op.sourceIndex)) {
+      const p = await pdf.getPage(op.sourceIndex + 1);
+      await segmentsFor(p, op.sourceIndex);
+      p.cleanup();
+    }
+  }
+}
+
+function collectFindMatches() {
+  const query = findInput.value;
+  if (!query || !pdf) return [];
+  const caseSensitive = findCase.checked;
+  const matches = [];
+  for (let i = 0; i < pages.length; i++) {
+    const op = pages[i];
+    for (const seg of allSegmentsFor(op.sourceIndex)) {
+      const key = `${op.uid}:${seg.id}`;
+      const edit = edits.get(key);
+      const text = edit ? (edit.removed ? '' : edit.text) : seg.str;
+      if (replaceTextMatches(text, query, '', { caseSensitive }).count > 0) {
+        matches.push({ pageIdx: i, pageUid: op.uid, key, seg, text });
+      }
+    }
+    for (const edit of edits.values()) {
+      if (edit.pageUid === op.uid && edit.kind === 'add' && isActive(edit)) {
+        if (replaceTextMatches(edit.text, query, '', { caseSensitive }).count > 0) {
+          matches.push({ pageIdx: i, pageUid: op.uid, key: edit.key, seg: null, text: edit.text });
+        }
+      }
+    }
+  }
+  return matches;
+}
+
+function refreshFindHighlights() {
+  const matchKeys = new Set(findMatches.filter(m => m.pageIdx === pageNo - 1).map(m => m.key));
+  overlay.querySelectorAll('.pe-seg').forEach(el => el.classList.toggle('is-find-match', matchKeys.has(el.dataset.key)));
+}
+
+function updateFindMatches() {
+  findMatches = collectFindMatches();
+  if (!findInput.value) { findCount.textContent = ''; findCursor = -1; }
+  else if (!findMatches.length) { findCount.textContent = '0 matches'; findCursor = -1; }
+  else {
+    if (findCursor < 0 || findCursor >= findMatches.length) findCursor = 0;
+    findCount.textContent = `${findCursor + 1} of ${findMatches.length}`;
+  }
+  refreshFindHighlights();
+}
+
+async function jumpToMatch(index) {
+  if (!findMatches.length) return;
+  findCursor = (index + findMatches.length) % findMatches.length;
+  const m = findMatches[findCursor];
+  findCount.textContent = `${findCursor + 1} of ${findMatches.length}`;
+  if (m.pageIdx + 1 !== pageNo) await go(m.pageIdx + 1);
+  setTool('select', { silent: true });
+  select(m.key, m.seg);
+  refreshFindHighlights();
+}
+
+async function sampleColorsForPage(pageIdx, segs) {
+  if (pageIdx === pageNo - 1) return new Map(segs.map(s => [s.id, sampleFor(s)]));
+  const op = pages[pageIdx];
+  const map = new Map();
+  if (!op || op.sourceIndex === null) return map;
+  const p = await pdf.getPage(op.sourceIndex + 1);
+  const totalRot = ((p.rotate || 0) + (op.rotateDelta || 0)) % 360;
+  const vp = p.getViewport({ scale: 1, rotation: totalRot });
+  const off = document.createElement('canvas');
+  off.width = Math.ceil(vp.width);
+  off.height = Math.ceil(vp.height);
+  const ctx = off.getContext('2d');
+  await p.render({ canvasContext: ctx, viewport: vp }).promise;
+  const img = ctx.getImageData(0, 0, off.width, off.height);
+  const [a, b, c, d, e, f] = vp.transform;
+  for (const seg of segs) {
+    const pts = coverQuad(seg).map(([x, y]) => [a * x + c * y + e, b * x + d * y + f]);
+    const xs = pts.map(pt => pt[0]), ys = pts.map(pt => pt[1]);
+    map.set(seg.id, sampleColors(img, { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) }));
+  }
+  off.width = 1; off.height = 1;
+  p.cleanup();
+  return map;
+}
+
+async function replaceCurrentMatch() {
+  const query = findInput.value;
+  if (!query || !pdf) return;
+  await ensureAllSegmentsLoaded();
+  if (!findMatches.length) updateFindMatches();
+  if (!findMatches.length) return;
+  if (findCursor < 0 || findCursor >= findMatches.length) findCursor = 0;
+  const m = findMatches[findCursor];
+  const replacement = replaceInput.value;
+  const { text: nextText, count } = replaceTextMatches(m.text, query, replacement, { caseSensitive: findCase.checked });
+  if (!count) return;
+  if (m.pageIdx + 1 !== pageNo) await go(m.pageIdx + 1);
+  pushUndo();
+  const edit = edits.get(m.key) || ensureEdit(m.seg);
+  edit.text = nextText;
+  edit.removed = false;
+  edit.touched = true;
+  select(null);
+  buildOverlay(allSegmentsFor(currentPageEntry().sourceIndex));
+  updateSummary();
+  updateFindMatches();
+  report(`Replaced ${count} match${count === 1 ? '' : 'es'}.`);
+}
+
+async function replaceAllMatches() {
+  const query = findInput.value;
+  if (!query || !pdf) return;
+  await ensureAllSegmentsLoaded();
+  const matches = collectFindMatches();
+  if (!matches.length) { updateFindMatches(); return; }
+  const replacement = replaceInput.value;
+  const caseSensitive = findCase.checked;
+  const byPage = new Map();
+  for (const m of matches) {
+    if (!byPage.has(m.pageIdx)) byPage.set(m.pageIdx, []);
+    byPage.get(m.pageIdx).push(m);
+  }
+  const colorSamples = new Map();
+  for (const [pIdx, list] of byPage) {
+    const segs = list.filter(m => m.seg && !edits.has(m.key)).map(m => m.seg);
+    if (segs.length) colorSamples.set(pIdx, await sampleColorsForPage(pIdx, segs));
+  }
+  pushUndo();
+  let total = 0;
+  for (const m of matches) {
+    const { text: nextText, count } = replaceTextMatches(m.text, query, replacement, { caseSensitive });
+    if (!count) continue;
+    total += count;
+    let edit = edits.get(m.key);
+    if (!edit && m.seg) {
+      const sampled = colorSamples.get(m.pageIdx)?.get(m.seg.id) || { bg: [255, 255, 255], fg: [0, 0, 0] };
+      edit = {
+        key: m.key, kind: 'replace', pageUid: m.pageUid, page: m.pageIdx,
+        x: m.seg.x, y: m.seg.y, angle: m.seg.angle, width: m.seg.width, fontSize: m.seg.fontSize,
+        original: m.seg.str, text: m.seg.str, removed: false, touched: false,
+        family: m.seg.family, bold: m.seg.bold, italic: m.seg.italic,
+        size: Math.round(m.seg.fontSize * 10) / 10, color: sampled.fg, bg: sampled.bg,
+      };
+      edits.set(m.key, edit);
+    }
+    if (edit) {
+      edit.text = nextText;
+      edit.removed = false;
+      edit.touched = true;
+    }
+  }
+  select(null);
+  buildOverlay(allSegmentsFor(currentPageEntry().sourceIndex));
+  updateSummary();
+  updateFindMatches();
+  report(`Replaced ${total} occurrence${total === 1 ? '' : 's'} across ${byPage.size} page${byPage.size === 1 ? '' : 's'}.`);
+}
+
+$('#pe-tool-find').addEventListener('click', () => { if (pdf && !busy) toggleFindBar(); });
+$('#pe-find-close').addEventListener('click', () => toggleFindBar(false));
+findInput.addEventListener('input', () => { void ensureAllSegmentsLoaded().then(updateFindMatches); });
+findCase.addEventListener('change', updateFindMatches);
+$('#pe-find-next').addEventListener('click', () => void jumpToMatch(findCursor + 1));
+$('#pe-find-prev').addEventListener('click', () => void jumpToMatch(findCursor - 1));
+$('#pe-replace-one').addEventListener('click', () => void replaceCurrentMatch());
+$('#pe-replace-all').addEventListener('click', () => void replaceAllMatches());
+
+// ---- Local OCR for scanned / image-only pages ----------------------------------------------
+
+async function runPageOcr() {
+  const entry = currentPageEntry();
+  if (!pdf || !entry || entry.sourceIndex === null || busy || ocrJob) return;
+  const lang = ocrLang.value || 'eng';
+  const job = { controller: new AbortController(), engine: null };
+  ocrJob = job;
+  ocrRunBtn.disabled = true;
+  ocrLang.disabled = true;
+  ocrCancelBtn.hidden = false;
+  setBusy(true);
+  let off = null;
+  try {
+    report('Preparing page image for local text recognition…');
+    const page = await pdf.getPage(entry.sourceIndex + 1);
+    const totalRot = ((page.rotate || 0) + (entry.rotateDelta || 0)) % 360;
+    const base = page.getViewport({ scale: 1, rotation: totalRot });
+    const scale = Math.min(2.5, 1800 / Math.max(base.width, base.height));
+    const vp = page.getViewport({ scale, rotation: totalRot });
+    off = document.createElement('canvas');
+    off.width = Math.ceil(vp.width);
+    off.height = Math.ceil(vp.height);
+    await page.render({ canvasContext: off.getContext('2d'), viewport: vp }).promise;
+    page.cleanup();
+    const blob = await new Promise(resolve => off.toBlob(resolve, 'image/png'));
+    const imgW = off.width, imgH = off.height;
+    off.width = 1; off.height = 1;
+    if (!blob) throw new Error('Could not render page image for OCR.');
+    job.controller.signal.throwIfAborted();
+
+    const { createOCREngine } = await import('./ocr-engine.js');
+    job.controller.signal.throwIfAborted();
+    job.engine = createOCREngine(job.controller.signal, ({ status: s, progress = 0 }) => {
+      if (ocrJob !== job) return;
+      if (s === 'recognizing text') report(`Recognizing text locally… ${Math.round(progress * 100)}%`);
+      else report('Loading local text recognition engine…');
+    });
+    await job.engine.initialize(lang, '3');
+    job.controller.signal.throwIfAborted();
+    const result = await job.engine.recognize(blob, { text: true, blocks: true });
+    job.controller.signal.throwIfAborted();
+
+    const detected = ocrBlocksToSegments(result?.blocks, imgW, imgH, view);
+    const existing = segmentsBySource.get(entry.sourceIndex) || [];
+    const filtered = detected.filter(seg => !existing.some(ex =>
+      Math.hypot(ex.x - seg.x, ex.y - seg.y) < Math.max(12, seg.fontSize) && ex.str.toLowerCase() === seg.str.toLowerCase()
+    ));
+    ocrSegmentsBySource.set(entry.sourceIndex, filtered);
+    buildOverlay(allSegmentsFor(entry.sourceIndex));
+    refreshFindHighlights();
+    if (filtered.length) {
+      ocrBar.hidden = true;
+      $('#pe-tool-ocr').setAttribute('aria-expanded', 'false');
+      report(`Recognized ${filtered.length} editable line${filtered.length === 1 ? '' : 's'} on page ${pageNo}. Click any line to change its words.`);
+    } else {
+      report('No readable text lines found on this page. Double-click anywhere to type instead.');
+    }
+  } catch (err) {
+    if (err?.name === 'AbortError') report('Text recognition cancelled.');
+    else report(err?.message || 'Local text recognition could not finish.', true);
+  } finally {
+    if (off) { off.width = 1; off.height = 1; }
+    job.engine?.close();
+    if (ocrJob === job) {
+      ocrJob = null;
+      ocrCancelBtn.hidden = true;
+      ocrRunBtn.disabled = false;
+      ocrLang.disabled = false;
+    }
+    setBusy(false);
+  }
+}
+
+$('#pe-tool-ocr').addEventListener('click', () => {
+  if (!pdf || busy) return;
+  const open = ocrBar.hidden;
+  ocrBar.hidden = !open;
+  $('#pe-tool-ocr').setAttribute('aria-expanded', String(open));
+});
+ocrRunBtn.addEventListener('click', () => void runPageOcr());
+ocrCancelBtn.addEventListener('click', () => stopOcr());
 
 let resizeTimer = 0, lastWidth = stage.getBoundingClientRect().width;
 new ResizeObserver(() => {
