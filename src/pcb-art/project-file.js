@@ -1,9 +1,9 @@
-import { fabricationProfiles, finishIds, shapes } from './core.js';
+import { fabricationProfiles, finishIds, legacyMounting, MOUNTING_DEFAULTS, MOUNTING_LIMITS, shapes } from './core.js';
 
 // A small, versioned JSON header followed by the two lossless PNGs.
 // The header stores lengths so readers can validate and slice without unpacking an archive.
 const magic = new TextEncoder().encode('PCBART\n');
-const version = 1;
+const version = 2;
 const prefixSize = magic.length + 4;
 const maxHeaderSize = 1024 * 1024;
 const maxPngSize = 36 * 1024 * 1024;
@@ -34,19 +34,30 @@ function string(value, max, section) {
   return value;
 }
 
-function boardState(value) {
+function boardState(value, fileVersion) {
   const board = object(value, 'board settings'), section = 'board settings';
-  return {
+  const clean = {
     width: number(board.width, 5, 300, section),
     height: number(board.height, 5, 300, section),
     shape: choice(board.shape, shapes, section),
     radius: number(board.radius, 0, 150, section),
-    holes: flag(board.holes, section),
     preset: choice(board.preset, ['card', 'badge', 'coaster', 'bookmark', 'square', 'custom'], section),
     detail: choice(board.detail, [0.1, 0.15, 0.2, 0.3], section),
     mask: choice(board.mask, ['green', 'black', 'white', 'blue', 'red', 'purple', 'yellow'], section),
     surface: choice(board.surface, ['enig', 'hasl'], section),
     profile: choice(board.profile, Object.keys(fabricationProfiles), section),
+  };
+  if (fileVersion === 1) {
+    return { ...clean, mounting: legacyMounting({ ...clean, holes: flag(board.holes, section) }) };
+  }
+  const mounting = object(board.mounting, 'mounting settings');
+  return {
+    ...clean,
+    mounting: {
+      pattern: choice(mounting.pattern, Object.keys(MOUNTING_DEFAULTS), 'hole pattern'),
+      diameter: number(mounting.diameter, ...MOUNTING_LIMITS.diameter, 'hole diameter'),
+      inset: number(mounting.inset, ...MOUNTING_LIMITS.inset, 'hole offset'),
+    },
   };
 }
 
@@ -87,11 +98,11 @@ function sideState(value) {
   };
 }
 
-function projectState(value) {
+function projectState(value, fileVersion) {
   const project = object(value, 'settings');
   const sides = object(project.sides, 'side settings');
   return {
-    board: boardState(project.board),
+    board: boardState(project.board, fileVersion),
     editing: choice(project.editing, ['front', 'back'], 'active side'),
     show: choice(project.show, ['front', 'back', 'both'], 'preview settings'),
     view: choice(project.view, ['board', 'export', 'copper', 'mask', 'silk'], 'preview settings'),
@@ -110,7 +121,7 @@ async function verifyPng(blob) {
 }
 
 export async function writeProject(state, { front = null, back = null }) {
-  const project = projectState(state);
+  const project = projectState(state, version);
   await Promise.all([verifyPng(front), verifyPng(back)]);
   const header = encoder.encode(JSON.stringify({ version, project, imageBytes: [front?.size ?? 0, back?.size ?? 0] }));
   if (header.length > maxHeaderSize) throw new Error('This board has too much text to save as a project.');
@@ -136,13 +147,13 @@ export async function readProject(file) {
   } catch {
     throw invalid('file header');
   }
-  if (header.version !== version) throw new Error('This project was saved in a different project format version.');
+  if (header.version !== 1 && header.version !== version) throw new Error('This project was saved in a different project format version.');
   if (!Array.isArray(header.imageBytes) || header.imageBytes.length !== 2 ||
       header.imageBytes.some(size => !Number.isInteger(size) || size < 0 || size > maxPngSize)) throw invalid('artwork size');
   const [frontSize, backSize] = header.imageBytes;
   const secondImage = firstImage + frontSize;
   if (secondImage + backSize !== file.size) throw invalid('file length');
-  const project = projectState(header.project);
+  const project = projectState(header.project, header.version);
   const front = frontSize ? file.slice(firstImage, secondImage, 'image/png') : null;
   const back = backSize ? file.slice(secondImage, file.size, 'image/png') : null;
   await Promise.all([verifyPng(front), verifyPng(back)]);

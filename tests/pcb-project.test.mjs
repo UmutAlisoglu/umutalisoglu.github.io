@@ -13,7 +13,10 @@ function state() {
     texts: [{ value: 'Düsseldorf', size: 4, finish: 'silk', font: 'serif', shape: 'arcTop', align: 'center', x: 50, y: 12 }],
   };
   return {
-    board: { width: 80, height: 52, shape: 'rounded', radius: 4, holes: true, preset: 'custom', detail: 0.1, mask: 'black', surface: 'enig', profile: 'jlcpcb' },
+    board: {
+      width: 80, height: 52, shape: 'rounded', radius: 4, preset: 'custom', detail: 0.1, mask: 'black', surface: 'enig', profile: 'jlcpcb',
+      mounting: { pattern: 'keyring', diameter: 4.5, inset: 6.2 },
+    },
     editing: 'back', show: 'both', view: 'export',
     sides: { front: side, back: { ...side, name: 'Plain, no artwork', texts: [] } },
   };
@@ -37,9 +40,28 @@ test('a project rejects wrong formats, unsupported versions and truncated artwor
   await assert.rejects(readProject(new Blob(['This is not a project'])), /Choose a .pcbart file/);
   await assert.rejects(readProject(saved.slice(0, -1)), /invalid file length/);
   const contents = Buffer.from(await saved.arrayBuffer());
-  const versionOffset = contents.indexOf('"version":1') + '"version":'.length;
-  contents[versionOffset] = '2'.charCodeAt(0);
+  const versionOffset = contents.indexOf('"version":2') + '"version":'.length;
+  contents[versionOffset] = '3'.charCodeAt(0);
   await assert.rejects(readProject(new Blob([contents])), /different project format version/);
+});
+
+test('version-one files keep the old corner layout and omit holes on unsupported legacy shapes', async () => {
+  const project = state();
+  delete project.board.mounting;
+  project.board.holes = true;
+  function oldFile() {
+    const header = Buffer.from(JSON.stringify({ version: 1, project, imageBytes: [png.length, 0] }));
+    const prefix = Buffer.alloc(11);
+    prefix.write('PCBART\n');
+    prefix.writeUInt32LE(header.length, 7);
+    return new Blob([prefix, header, png]);
+  }
+  const rectangular = await readProject(oldFile());
+  assert.deepEqual(rectangular.project.board.mounting, { pattern: 'corners', diameter: 3.2, inset: 4 });
+  assert.deepEqual(Buffer.from(await rectangular.images.front.arrayBuffer()), png);
+  project.board.shape = 'circle';
+  const circular = await readProject(oldFile());
+  assert.equal(circular.project.board.mounting.pattern, 'none');
 });
 
 test('a project caps image dimensions and validates artwork, board and text fields', async () => {

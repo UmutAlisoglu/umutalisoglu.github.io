@@ -70,6 +70,36 @@ test('outline is one closed contour and holes produce an Excellon file', () => {
   assert.equal(drillFile([]), null);
 });
 
+test('keyring and corner patterns export the configured hole diameter and coordinates', () => {
+  const round = boardGeometry({
+    width: 50, height: 50, shape: 'circle', mounting: { pattern: 'keyring', diameter: 4.3, inset: 5.7 },
+  });
+  assert.deepEqual(round.holes, [{ x: 25, y: 44.3, d: 4.3 }]);
+  assert.match(drillFile(round.holes), /T1C4\.300[\s\S]*X25\.000Y44\.300/);
+  const notes = orderNotes({ geometry: round, pixel: 0.15, maskColor: 'Blue', surface: 'ENIG' });
+  assert.match(notes, /Mounting holes: 1 x 4\.3 mm, non-plated/);
+
+  const corners = boardGeometry({
+    width: 75, height: 50, shape: 'rounded', radius: 4, mounting: { pattern: 'corners', diameter: 3.8, inset: 7.2 },
+  });
+  assert.deepEqual(corners.holes.map(({ x, y }) => [x, y]), [[7.2, 7.2], [67.8, 7.2], [67.8, 42.8], [7.2, 42.8]]);
+  assert.match(drillFile(corners.holes), /T1C3\.800[\s\S]*X67\.800Y42\.800/);
+});
+
+test('mounting checks block intersecting geometry and warn about a thin edge', () => {
+  const crossing = boardGeometry({ width: 50, height: 50, mounting: { pattern: 'keyring', diameter: 6, inset: 2 } });
+  assert.equal(crossing.mountingIssue.blocking, true);
+  assert.match(crossing.mountingIssue.message, /reaches the board outline/);
+  assert.throws(() => fabricationFiles(null, crossing, 0.15), /reaches the board outline/);
+  const overlap = boardGeometry({ width: 20, height: 20, mounting: { pattern: 'corners', diameter: 5, inset: 8 } });
+  assert.equal(overlap.mountingIssue.blocking, true);
+  assert.match(overlap.mountingIssue.message, /touch or overlap/);
+  const thin = boardGeometry({ width: 40, height: 40, shape: 'circle', mounting: { pattern: 'keyring', diameter: 4, inset: 2.7 } });
+  assert.equal(thin.mountingIssue.blocking, false);
+  assert.match(thin.mountingIssue.message, /0\.70 mm of board remains/);
+  assert.equal(thin.holes.length, 1);
+});
+
 test('fabrication set contains every layer a fab expects', () => {
   const geometry = boardGeometry({ width: 10, height: 10 }), pixel = 0.5;
   const levels = new Uint8Array(400).map((_, i) => i % 3);

@@ -20,22 +20,30 @@ export const defaultLevelFinishes = {
 
 export const shapes = ['rectangle', 'rounded', 'circle'];
 export const COPPER_EDGE_CLEARANCE = 0.3; // mm, typical minimum for low-cost fabs
-export const HOLE_DIAMETER = 3.2; // mm, fits M3 screws
-export const HOLE_INSET = 4; // mm from each edge to the hole centre
 export const HOLE_KEEPOUT = 0.6; // mm of empty ring around each hole
+export const MOUNTING_DEFAULTS = {
+  none: { diameter: 3.2, inset: 4 },
+  keyring: { diameter: 4, inset: 5 },
+  corners: { diameter: 3.2, inset: 4 },
+};
+export const MOUNTING_LIMITS = { diameter: [1, 12], inset: [2, 50] };
+const MOUNTING_MARGIN = 1; // Studio recommendation for material around a hole, in millimetres.
 const OVERLAP = 0.002; // mm
 
+/** Older projects used a checkbox that only produced holes on rectangular boards at least 20 mm wide and tall. */
+export function legacyMounting({ holes, shape, width, height }) {
+  const pattern = holes && shape !== 'circle' && width >= 20 && height >= 20 ? 'corners' : 'none';
+  return { pattern, ...MOUNTING_DEFAULTS[pattern] };
+}
+
 /** Board geometry helpers. All units are millimetres, origin bottom-left. */
-export function boardGeometry({ width, height, shape = 'rectangle', radius = 3, holes = false }) {
+export function boardGeometry({ width, height, shape = 'rectangle', radius = 3, holes = false, mounting }) {
   const w = Number(width), h = Number(height);
   if (!(w >= 5 && h >= 5 && w <= 300 && h <= 300)) throw new Error('Board size must be between 5 and 300 mm.');
   const geometry = { width: w, height: h, shape, radius: 0, holes: [] };
   if (shape === 'circle') { geometry.width = geometry.height = Math.min(w, h); }
   if (shape === 'rounded') geometry.radius = Math.max(0.5, Math.min(Number(radius) || 3, w / 2 - 0.01, h / 2 - 0.01));
-  if (holes && shape !== 'circle' && geometry.width >= 20 && geometry.height >= 20) {
-    const { width: bw, height: bh } = geometry;
-    geometry.holes = [[HOLE_INSET, HOLE_INSET], [bw - HOLE_INSET, HOLE_INSET], [bw - HOLE_INSET, bh - HOLE_INSET], [HOLE_INSET, bh - HOLE_INSET]].map(([x, y]) => ({ x, y, d: HOLE_DIAMETER }));
-  }
+  if (mounting || holes) Object.assign(geometry, mountingLayout(geometry, mounting ?? legacyMounting({ width: w, height: h, shape, holes })));
   return geometry;
 }
 
@@ -47,6 +55,39 @@ export function insideDistance(geometry, x, y) {
   const qx = Math.abs(x - w / 2) - (w / 2 - r), qy = Math.abs(y - h / 2) - (h / 2 - r);
   const outside = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0);
   return r - outside;
+}
+
+function mountingLayout(geometry, { pattern, diameter, inset }) {
+  if (pattern === 'none') return {};
+  const blocked = message => ({ mountingIssue: { message, blocking: true } });
+  const inRange = (value, [min, max]) => Number.isFinite(value) && value >= min && value <= max;
+  if (!Object.hasOwn(MOUNTING_DEFAULTS, pattern) ||
+      !inRange(diameter, MOUNTING_LIMITS.diameter) || !inRange(inset, MOUNTING_LIMITS.inset)) {
+    return blocked('Set a hole diameter of 1–12 mm and a centre offset of 2–50 mm.');
+  }
+  const { width: w, height: h, shape } = geometry;
+  if (pattern === 'corners' && shape === 'circle') {
+    return blocked('Choose a keyring hole for a round board, or use a rectangular shape for four corner holes.');
+  }
+  // Use the same precision as the Excellon file for placement, clipping and preflight.
+  const mm = value => Number(value.toFixed(3));
+  const d = mm(diameter), offset = mm(inset);
+  if (offset >= h / 2 || (pattern === 'corners' && offset >= w / 2)) {
+    return blocked('The centre offset is too large for this board. Set a smaller offset or use a larger board.');
+  }
+  const centers = pattern === 'keyring' ? [[w / 2, h - offset]]
+    : [[offset, offset], [w - offset, offset], [w - offset, h - offset], [offset, h - offset]];
+  const holes = centers.map(([x, y]) => ({ x: mm(x), y: mm(y), d }));
+  const edge = Math.min(...holes.map(hole => insideDistance(geometry, hole.x, hole.y) - d / 2));
+  const gap = pattern === 'corners' ? Math.min(holes[1].x - holes[0].x, holes[2].y - holes[1].y) - d : Infinity;
+  if (edge <= 1e-6) return blocked('A hole reaches the board outline. Move the holes inward, reduce the diameter, or reduce the corner radius.');
+  if (gap <= 1e-6) return blocked('The holes touch or overlap. Use smaller holes, a smaller centre offset, or a larger board.');
+  const space = Math.min(edge, gap);
+  if (space < MOUNTING_MARGIN) {
+    const location = edge <= gap ? 'between a hole and the board edge' : 'between holes';
+    return { holes, mountingIssue: { message: `Only ${space.toFixed(2)} mm of board remains ${location}. Aim for at least ${MOUNTING_MARGIN} mm.`, blocking: false } };
+  }
+  return { holes };
 }
 
 function holeDistance(geometry, x, y) {
@@ -461,7 +502,7 @@ export function outlineGerber(geometry) {
 export function drillFile(holes) {
   if (!holes.length) return null;
   // The X2-style comments let CAM tools that read them (KiCad, many fab viewers) tell NPTH from PTH.
-  const lines = ['M48', '; Made with PCB Art Studio - non-plated mounting holes', '; #@! TF.GenerationSoftware,alisoglu.com,PCB Art Studio,1.0', '; #@! TF.FileFunction,NonPlated,1,2,NPTH', 'FMAT,2', 'METRIC', `T1C${HOLE_DIAMETER.toFixed(3)}`, '%', 'G90', 'G05', 'T1'];
+  const lines = ['M48', '; Made with PCB Art Studio - non-plated mounting holes', '; #@! TF.GenerationSoftware,alisoglu.com,PCB Art Studio,1.0', '; #@! TF.FileFunction,NonPlated,1,2,NPTH', 'FMAT,2', 'METRIC', `T1C${holes[0].d.toFixed(3)}`, '%', 'G90', 'G05', 'T1'];
   for (const hole of holes) lines.push(`X${hole.x.toFixed(3)}Y${hole.y.toFixed(3)}`);
   lines.push('T0', 'M30', '');
   return lines.join('\n');
@@ -473,6 +514,7 @@ export function drillFile(holes) {
  * without it the bottom copper and mask stay empty.
  */
 export function fabricationFiles(layers, geometry, pixel, { name = 'pcb-art', notes = '', back = null } = {}) {
+  if (geometry.mountingIssue?.blocking) throw new Error(geometry.mountingIssue.message);
   const side = (source, size, suffix, mirror) => ({
     copper: bitmapGerber(source.copper, source.width, source.height, size, geometry.height, suffix === 'Top' ? 'Copper,L1,Top' : 'Copper,L2,Bot', 'Positive', mirror),
     mask: bitmapGerber(source.opening, source.width, source.height, size, geometry.height, `Soldermask,${suffix}`, 'Negative', mirror),
@@ -510,7 +552,7 @@ export function orderNotes({ geometry, pixel, maskColor, surface, usesGold, uses
     `Solder mask colour you previewed: ${maskColor}`,
     `Surface finish you previewed: ${surface}${usesGold ? ', used on the exposed metal areas' : ''}`,
     twoSided && !frontArt ? `Detail size: ${backPixel} mm per pixel` : twoSided && backPixel !== pixel ? `Detail size: ${pixel} mm per pixel on the front, ${backPixel} mm on the back` : `Detail size: ${pixel} mm per pixel`,
-    geometry.holes.length ? `Mounting holes: ${geometry.holes.length} x ${HOLE_DIAMETER} mm, non-plated` : 'Mounting holes: none',
+    geometry.holes.length ? `Mounting holes: ${geometry.holes.length} x ${geometry.holes[0].d} mm, non-plated` : 'Mounting holes: none',
     '',
     'Files',
     '- .GTL top copper   - .GTS top solder mask openings   - .GTO top silkscreen',

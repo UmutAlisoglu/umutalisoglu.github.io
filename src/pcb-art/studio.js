@@ -8,9 +8,10 @@ import '@fontsource/inter/800.css';
 import '@fontsource/lora/600.css';
 import '@fontsource/jetbrains-mono/700.css';
 import {
-  finishes, finishIds, defaultLevelFinishes, boardGeometry, insideDistance, luminance, adjustTone,
+  finishes, finishIds, defaultLevelFinishes, boardGeometry, luminance, adjustTone,
   quantize, removeSlivers, despeckle, buildLayers, fabricationFiles, orderNotes, checkRules,
   fabricationProfiles, fabricationRules, ruleWarnings, FAB_ADJUSTED, FAB_CLIPPED,
+  MOUNTING_DEFAULTS,
 } from './core.js';
 import { PROJECT_IMAGE_LIMIT, readProject, writeProject } from './project-file.js';
 
@@ -89,6 +90,8 @@ function start(root) {
   const preflightResult = $('[data-preflight-result]'), preflightIssues = $('[data-preflight-issues]');
   const preflightLimits = $('[data-preflight-limits]'), fabSource = $('[data-fab-source]');
   const boardError = $('[data-board-error]'), artworkControls = $('[data-artwork-controls]'), previewControls = $('.pcb-output');
+  const mountingPanel = $('#pcb-mounting'), mountingSummary = $('[data-mounting-summary]');
+  const mountingError = $('[data-mounting-error]'), editMounting = $('[data-edit-mounting]');
   const projectFile = $('[data-project-file]'), saveProjectButton = $('[data-save-project]');
   const openProjectButton = $('[data-open-project]'), projectStatus = $('[data-project-status]');
   let projectBusy = false, artworkLoads = 0;
@@ -132,6 +135,26 @@ function start(root) {
   applyPreset('card');
   form.mask.value = 'blue'; form.surface.value = 'hasl'; form.detail.value = '0.1';
 
+  function setMounting(pattern, dimensions = MOUNTING_DEFAULTS[pattern]) {
+    form.holePattern.value = pattern;
+    form.holeDiameter.value = dimensions.diameter;
+    form.holeInset.value = dimensions.inset;
+    const hint = $('[data-mounting-hint]');
+    hint.hidden = $('[data-mounting-fields]').hidden = pattern === 'none';
+    hint.textContent = pattern === 'keyring'
+      ? 'Measured from the top edge to the hole centre.'
+      : 'Measured from both edges to each hole centre.';
+  }
+  function reportMounting(geometry) {
+    const issue = geometry?.mountingIssue;
+    mountingError.hidden = !issue;
+    mountingError.textContent = issue?.message ?? '';
+    mountingSummary.hidden = !issue && !geometry?.holes.length;
+    mountingSummary.textContent = issue?.blocking ? 'Needs adjustment'
+      : geometry?.holes.length ? `${geometry.holes.length} × ${geometry.holes[0].d} mm` : '';
+    editMounting.hidden = !issue;
+  }
+
   function syncBoardFields() {
     const circle = form.shape.value === 'circle';
     form.radius.closest('label').hidden = form.shape.value !== 'rounded';
@@ -150,7 +173,8 @@ function start(root) {
   function settings() {
     const mask = form.mask.value, profile = form.fabProfile.value;
     return {
-      width: Number(form.width.value), height: Number(form.height.value), shape: form.shape.value, radius: Number(form.radius.value), holes: form.holes.checked,
+      width: Number(form.width.value), height: Number(form.height.value), shape: form.shape.value, radius: Number(form.radius.value),
+      mounting: { pattern: form.holePattern.value, diameter: Number(form.holeDiameter.value), inset: Number(form.holeInset.value) },
       pixelChoice: Number(form.detail.value), mask, surface: form.surface.value, view: form.view.value,
       profile, limits: fabricationRules(profile, mask), highlight: form.exportChanges.checked,
     };
@@ -330,6 +354,7 @@ function start(root) {
   function applyTemplate(id, { focus = true } = {}) {
     const template = templates[id]; if (!template) return;
     applyPreset(template.preset); form.mask.value = template.mask; form.surface.value = template.surface; form.detail.value = '0.15'; detailTouched = false;
+    setMounting('none');
     const build = (spec, side) => {
       if (!spec) return makeSide(null, side === 'back' ? 'Plain, no artwork' : '');
       const finishes = [...(spec.finishes ?? defaultLevelFinishes[4])];
@@ -416,10 +441,12 @@ function start(root) {
       preflightResult.dataset.state = 'warning';
       preflightResult.textContent = 'Set valid board dimensions to check the export.';
       preflightIssues.hidden = true;
+      reportMounting(null);
       canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
       return;
     }
     boardError.hidden = true;
+    reportMounting(geometry);
     geometryNow = geometry;
     for (const id of sideIds) computeSide(id, geometry, shared);
     draw(); report();
@@ -560,8 +587,7 @@ function start(root) {
       ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
       ctx.save(); ctx.globalAlpha = 0.05; ctx.globalCompositeOperation = 'overlay'; ctx.fillStyle = grain; ctx.fillRect(0, 0, W, H); ctx.restore();
     }
-    ctx.globalCompositeOperation = 'destination-out';
-    for (const hole of geometry.holes) { ctx.beginPath(); ctx.arc(hole.x * k, (geometry.height - hole.y) * k, hole.d / 2 * k, 0, Math.PI * 2); ctx.fill(); }
+    cutDrillHoles(ctx, geometry, k);
     ctx.restore();
     if (!layerView) {
       // Milled edge: a bright rim on top and a darker one below.
@@ -606,13 +632,20 @@ function start(root) {
     ctx.fillRect(0, 0, out.width, out.height);
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(grid, 0, 0, grid.width * pixel * k, grid.height * pixel * k);
+    cutDrillHoles(ctx, geometry, k);
+    return out;
+  }
+
+  function cutDrillHoles(ctx, geometry, scale) {
+    ctx.save();
     ctx.globalCompositeOperation = 'destination-out';
+    ctx.fillStyle = '#000';
     for (const hole of geometry.holes) {
       ctx.beginPath();
-      ctx.arc(hole.x * k, (geometry.height - hole.y) * k, hole.d / 2 * k, 0, Math.PI * 2);
+      ctx.arc(hole.x * scale, (geometry.height - hole.y) * scale, hole.d / 2 * scale, 0, Math.PI * 2);
       ctx.fill();
     }
-    return out;
+    ctx.restore();
   }
 
   /** Crop view: the full image, the board cut-out on top, and everything outside dimmed. */
@@ -745,22 +778,21 @@ function start(root) {
   // ---- Report and files ----
   function reportPreflight(shared) {
     const issues = sideIds.flatMap(id => ruleWarnings(results[id].rules).map(issue => `${sideLabels[id]} · ${issue}`));
-    if (geometryNow.holes.some(hole => insideDistance(geometryNow, hole.x, hole.y) < hole.d / 2)) {
-      issues.unshift('A mounting hole crosses the outline. Reduce the corner radius or remove the holes.');
-    }
+    const mountingIssue = geometryNow.mountingIssue;
+    if (mountingIssue) issues.unshift(mountingIssue.message);
     const { limits } = shared;
     preflight = { profile: fabricationProfiles[shared.profile], limits, issues };
     preflightResult.dataset.state = issues.length ? 'warning' : 'ok';
-    preflightResult.textContent = issues.length
-      ? 'Review the warnings before ordering.'
-      : 'The exported artwork passed these checks.';
+    preflightResult.textContent = mountingIssue?.blocking ? 'Adjust the mounting holes before downloading.'
+      : issues.length ? 'Review the warnings before ordering.' : 'The exported artwork passed these checks.';
     preflightIssues.replaceChildren(...issues.map(issue => textSpan(issue, 'li')));
     preflightIssues.hidden = !issues.length;
     preflightLimits.textContent = `Minimum widths and gaps in mm. Copper width ${limits.copperWidth}, copper gap ${limits.copperSpace}, silkscreen width ${limits.silkWidth}, mask bridge ${limits.maskDam}. This also checks mounting holes against the outline, copper outside the board, and silkscreen in mask openings. Check the ZIP in your board maker’s Gerber viewer before ordering.`;
     fabSource.hidden = shared.profile !== 'jlcpcb';
     reviewExport.disabled = false;
-    download.firstChild.nodeValue = issues.length ? 'Download ZIP with warnings ' : 'Download Gerber ZIP ';
-    downloadMini.textContent = issues.length ? 'ZIP with warnings' : 'Download ZIP';
+    const warnOnDownload = issues.length && !mountingIssue?.blocking;
+    download.firstChild.nodeValue = warnOnDownload ? 'Download ZIP with warnings ' : 'Download Gerber ZIP ';
+    downloadMini.textContent = warnOnDownload ? 'ZIP with warnings' : 'Download ZIP';
   }
 
   function report() {
@@ -781,7 +813,6 @@ function start(root) {
     }
     if (sideIds.some(id => sides[id].texts.some(item => item.value.trim() && item.finish === 'gold'))) anyGold = true;
     if (anyGold) notes.push({ info: true, text: `Order with ${surfaces[shared.surface].label} as surface finish to get the metal look.` });
-    if (shared.holes && !geometry.holes.length) notes.push(geometry.shape === 'circle' ? 'Mounting holes are only added to rectangular boards.' : 'Mounting holes need a board of at least 20 × 20 mm.');
     // A dark logo on white paper turns most of the board into print or metal; offer the one-click fix.
     let swapped = false;
     for (const id of sideIds) {
@@ -825,7 +856,7 @@ function start(root) {
       : `${shapeText} · ${results.front.pixel} mm detail · front ${sideText('front')} · back ${sideText('back')}`;
     for (const label of root.querySelectorAll('[data-board-size]')) label.textContent = shapeText;
     updateSummaries();
-    download.disabled = Boolean(timer);
+    download.disabled = Boolean(timer || geometry.mountingIssue?.blocking);
   }
 
   function buildZip() {
@@ -872,7 +903,7 @@ function start(root) {
     const state = {
       board: {
         width: shared.width, height: shared.height, shape: shared.shape,
-        radius: clamp(shared.radius, 0, 150), holes: shared.holes,
+        radius: clamp(shared.radius, 0, 150), mounting: shared.mounting,
         preset: form.preset.value, detail: shared.pixelChoice, mask: shared.mask,
         surface: shared.surface, profile: shared.profile,
       },
@@ -913,7 +944,7 @@ function start(root) {
       for (const field of ['width', 'height', 'shape', 'radius', 'preset', 'detail', 'mask', 'surface']) {
         form[field].value = board[field];
       }
-      form.holes.checked = board.holes;
+      setMounting(board.mounting.pattern, board.mounting);
       form.fabProfile.value = board.profile;
       form.view.value = project.view;
       form.exportZoom.value = '1';
@@ -987,6 +1018,7 @@ function start(root) {
     try { copy = await readArtwork(async () => readImage(await (await fetch(example.url)).blob())); } catch { status.textContent = 'The example could not be loaded. Try your own image instead.'; return; }
     if (board !== sides) return;
     applyPreset(example.preset); form.mask.value = example.mask; form.surface.value = example.surface; form.detail.value = '0.15'; detailTouched = false;
+    setMounting('none');
     sides = { front: makeSide(copy, `${example.name} example`, { sample: true, example: id }), back: makeSide(null, 'Plain, no artwork') };
     syncBoardFields(); editing = 'front'; writeForm(); setShow('front'); setMode('preview');
     schedule();
@@ -1006,6 +1038,7 @@ function start(root) {
     if (target.dataset.textField) { textInput(target); return; }
     if (target.name === 'look') { applyLook(target.value); return; }
     if (target.name === 'preset') applyPreset(target.value);
+    else if (target.name === 'holePattern') setMounting(target.value);
     else if (target.name === 'diameter') {
       form.width.value = form.height.value = target.value;
     }
@@ -1034,6 +1067,7 @@ function start(root) {
   $('#pcb-sample').addEventListener('click', () => {
     sides = sampleSides();
     applyPreset('card'); form.mask.value = 'blue'; form.surface.value = 'hasl'; form.detail.value = '0.1';
+    setMounting('none');
     detailTouched = false; syncBoardFields();
     writeForm(); setMode('preview');
   });
@@ -1089,6 +1123,10 @@ function start(root) {
   });
   const downloadMini = $('[data-download-mini]');
   downloadMini.addEventListener('click', () => download.click());
+  editMounting.addEventListener('click', () => {
+    mountingPanel.open = true;
+    jumpTo(form.holePattern, 'center');
+  });
   reviewExport.addEventListener('click', () => {
     form.view.value = 'export';
     setMode('preview');
