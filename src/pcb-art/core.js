@@ -182,13 +182,35 @@ export function despeckle(labels, width, height, minArea) {
   return labels;
 }
 
-/**
- * Smallest features the low-cost board makers produce reliably, in mm. JLCPCB and PCBWay list
- * 0.127 mm (5 mil) for copper on two-layer boards and about 0.15 mm for silkscreen lines; 0.15 mm
- * copper keeps a margin and the cheapest price tier. Solder mask dams of 0.1 mm hold on every
- * mask colour they offer.
- */
+/** Default artwork limits in millimetres. These are not a board house's full ruleset. */
 export const RULES = { copperWidth: 0.15, copperSpace: 0.15, silkWidth: 0.15, maskDam: 0.1 };
+export const fabricationProfiles = {
+  general: 'General artwork',
+  jlcpcb: 'JLCPCB · 2 layers, 1 oz copper',
+};
+export function fabricationRules(profile, mask) {
+  // https://jlcpcb.com/capabilities/Capabilities?type=1
+  // Keep the studio's conservative width and spacing for artwork. For JLCPCB
+  // 1 oz, use its colour-specific solder mask bridge limit.
+  return profile === 'jlcpcb' && (mask === 'black' || mask === 'white')
+    ? { ...RULES, maskDam: 0.13 }
+    : RULES;
+}
+
+const ruleLabels = {
+  copperWidth: 'thin copper',
+  copperSpace: 'narrow copper gaps',
+  silkWidth: 'thin silkscreen',
+  maskDam: 'narrow solder mask bridges',
+  silkOnOpening: 'silkscreen in mask openings',
+  copperOutside: 'copper outside the board area',
+};
+export function ruleWarnings(check) {
+  return Object.entries(check ?? {}).filter(([, count]) => count > 0).map(([name]) => ruleLabels[name]);
+}
+
+export const FAB_ADJUSTED = 1;
+export const FAB_CLIPPED = 2;
 /** How many grid pixels a rule needs, with a little tolerance for rounding. */
 export const rulePixels = (mm, pixel) => Math.max(1, Math.ceil(mm / pixel - 0.05));
 
@@ -253,7 +275,7 @@ export function enforceWidth(bits, width, height, allowed, minWidth, minSpace = 
 }
 
 /** Counts the pixels that still break a rule. A clean board has zero everywhere. */
-export function checkRules(layers, pixel) {
+export function checkRules(layers, pixel, limits = RULES) {
   const { width, height, copper, opening, silk, finish } = layers;
   const count = bits => bits.reduce((a, b) => a + b, 0);
   const outside = Uint8Array.from(finish, v => v === 255 ? 1 : 0);
@@ -262,10 +284,10 @@ export function checkRules(layers, pixel) {
   // A narrow gap that only touches the outline is edge clearance, not spacing, so it is ignored.
   const inner = bits => bits.map((v, i) => v && !nearOutside(outside, width, height, i) ? 1 : 0);
   return {
-    copperWidth: count(thinPixels(copper, width, height, rulePixels(RULES.copperWidth, pixel))),
-    copperSpace: count(inner(thinPixels(copperGaps, width, height, rulePixels(RULES.copperSpace, pixel)))),
-    silkWidth: count(thinPixels(silk, width, height, rulePixels(RULES.silkWidth, pixel))),
-    maskDam: count(inner(thinPixels(maskDams, width, height, rulePixels(RULES.maskDam, pixel)))),
+    copperWidth: count(thinPixels(copper, width, height, rulePixels(limits.copperWidth, pixel))),
+    copperSpace: count(inner(thinPixels(copperGaps, width, height, rulePixels(limits.copperSpace, pixel)))),
+    silkWidth: count(thinPixels(silk, width, height, rulePixels(limits.silkWidth, pixel))),
+    maskDam: count(inner(thinPixels(maskDams, width, height, rulePixels(limits.maskDam, pixel)))),
     silkOnOpening: count(silk.map((v, i) => v && opening[i] ? 1 : 0)),
     copperOutside: count(copper.map((v, i) => v && outside[i] ? 1 : 0)),
   };
@@ -286,10 +308,17 @@ function nearOutside(outside, width, height, i) {
  * `overrides` (optional) holds a finish index per pixel that wins over the image, 255 = none;
  * text uses it. Unless `rules` is false the layers are made manufacturable (see RULES).
  */
-export function buildLayers(levels, width, height, levelFinishes, geometry, pixel, { overrides = null, rules = true } = {}) {
+export function buildLayers(levels, width, height, levelFinishes, geometry, pixel, {
+  overrides = null, rules = true, limits = RULES, trackChanges = false,
+} = {}) {
   const size = width * height;
   const copper = new Uint8Array(size), opening = new Uint8Array(size), silk = new Uint8Array(size), finish = new Uint8Array(size);
   const copperRoom = new Uint8Array(size), inside = new Uint8Array(size);
+  // During construction this holds the requested layer bits plus a clipping flag.
+  // Reuse it for the final overlay so large boards need only one extra grid.
+  const adjustments = rules && trackChanges ? new Uint8Array(size) : null;
+  const layerBits = (cu, mask, print) => Number(cu) | (Number(mask) << 1) | (Number(print) << 2);
+  const clippedFlag = 8;
   const ids = levelFinishes.map(id => finishIds.indexOf(id));
   if (ids.some(id => id < 0)) throw new Error('Unknown finish.');
   for (let row = 0; row < height; row++) {
@@ -297,32 +326,47 @@ export function buildLayers(levels, width, height, levelFinishes, geometry, pixe
     for (let col = 0; col < width; col++) {
       const i = row * width + col, x = (col + 0.5) * pixel;
       const edge = insideDistance(geometry, x, y), hole = holeDistance(geometry, x, y);
-      if (edge <= pixel / 2 || hole <= HOLE_KEEPOUT) { finish[i] = 255; continue; }
+      if (edge <= pixel / 2 && !adjustments) { finish[i] = 255; continue; }
+      let id = overrides && overrides[i] !== 255 ? overrides[i] : ids[levels[i]] ?? 0;
+      const spec = finishes[finishIds[id]];
+      if (edge <= pixel / 2 || hole <= HOLE_KEEPOUT) {
+        if (adjustments && edge >= 0 && (spec.copper || spec.opening || spec.silk)) adjustments[i] = clippedFlag;
+        finish[i] = 255;
+        continue;
+      }
       inside[i] = 1;
       // Copper keeps a safe distance from the cut edge and the holes; the area stays visually close.
       const roomy = edge >= COPPER_EDGE_CLEARANCE + pixel / 2 && hole > HOLE_KEEPOUT + pixel / 2;
       copperRoom[i] = roomy ? 1 : 0;
-      let id = overrides && overrides[i] !== 255 ? overrides[i] : ids[levels[i]] ?? 0;
-      const spec = finishes[finishIds[id]];
-      if (spec.copper && !roomy) id = finishIds.indexOf(spec.opening ? 'bare' : 'maskSubstrate');
+      if (adjustments) adjustments[i] = layerBits(spec.copper, spec.opening, spec.silk);
+      if (spec.copper && !roomy) {
+        if (adjustments) adjustments[i] |= clippedFlag;
+        id = finishIds.indexOf(spec.opening ? 'bare' : 'maskSubstrate');
+      }
       const final = finishes[finishIds[id]];
       finish[i] = id; copper[i] = final.copper ? 1 : 0; opening[i] = final.opening ? 1 : 0; silk[i] = final.silk ? 1 : 0;
     }
   }
   const layers = { copper, opening, silk, finish, width, height, fixed: 0 };
   if (!rules) return layers;
-  let fixed = enforceWidth(copper, width, height, copperRoom, rulePixels(RULES.copperWidth, pixel), rulePixels(RULES.copperSpace, pixel));
-  fixed += enforceWidth(opening, width, height, inside, 1, rulePixels(RULES.maskDam, pixel));
+  let fixed = enforceWidth(copper, width, height, copperRoom, rulePixels(limits.copperWidth, pixel), rulePixels(limits.copperSpace, pixel));
+  fixed += enforceWidth(opening, width, height, inside, 1, rulePixels(limits.maskDam, pixel));
   // Silkscreen is never printed into a mask opening, so it may only grow onto lacquer.
   const silkRoom = Uint8Array.from(inside, (v, i) => v && !opening[i] ? 1 : 0);
   for (let i = 0; i < size; i++) if (silk[i] && opening[i]) silk[i] = 0;
-  fixed += enforceWidth(silk, width, height, silkRoom, rulePixels(RULES.silkWidth, pixel));
+  fixed += enforceWidth(silk, width, height, silkRoom, rulePixels(limits.silkWidth, pixel));
   const id = name => finishIds.indexOf(name);
   for (let i = 0; i < size; i++) {
+    if (adjustments) {
+      const before = adjustments[i];
+      adjustments[i] = before & clippedFlag ? FAB_CLIPPED
+        : Number(before !== layerBits(copper[i], opening[i], silk[i])) * FAB_ADJUSTED;
+    }
     if (!inside[i]) continue;
     finish[i] = silk[i] ? id('silk') : copper[i] ? id(opening[i] ? 'gold' : 'maskCopper') : id(opening[i] ? 'bare' : 'maskSubstrate');
   }
   layers.fixed = fixed;
+  if (adjustments) layers.adjustments = adjustments;
   return layers;
 }
 
@@ -454,7 +498,7 @@ export function fabricationFiles(layers, geometry, pixel, { name = 'pcb-art', no
 }
 
 /** Plain-language order notes placed in the ZIP. */
-export function orderNotes({ geometry, pixel, maskColor, surface, usesGold, usesBare, backPixel = null, frontArt = true, checked = false }) {
+export function orderNotes({ geometry, pixel, maskColor, surface, usesGold, usesBare, backPixel = null, frontArt = true, preflight }) {
   const twoSided = backPixel !== null;
   const size = geometry.shape === 'circle' ? `${geometry.width} mm diameter circle` : `${geometry.width} x ${geometry.height} mm ${geometry.shape === 'rounded' ? `rectangle with ${geometry.radius} mm corners` : 'rectangle'}`;
   return [
@@ -476,7 +520,7 @@ export function orderNotes({ geometry, pixel, maskColor, surface, usesGold, uses
     '',
     'Ordering',
     '1. Upload this ZIP unchanged to your PCB maker (for example JLCPCB or PCBWay).',
-    '2. Check their online Gerber viewer before paying: it should look like the preview.',
+    '2. Check the exported layers in the board maker’s Gerber viewer before ordering.',
     `3. Pick the same solder mask colour${usesGold ? ' and ENIG (gold) or HASL (silver) as surface finish' : ''}.`,
     usesBare ? '4. Areas with neither mask nor copper show the bare board material.' : null,
     `${usesBare ? '5' : '4'}. Choose "Remove mark" / "No order number" so the maker does not print its order number on the art.`,
@@ -484,13 +528,17 @@ export function orderNotes({ geometry, pixel, maskColor, surface, usesGold, uses
     twoSided ? 'The bottom files are mirrored, as Gerber files always look at the board from the top.' : null,
     twoSided ? 'In the maker\'s viewer, the back looks right once you flip the board over.' : null,
     '',
-    checked ? 'Manufacturing check: passed' : 'Manufacturing check',
-    `- copper lines and gaps at least ${RULES.copperWidth} mm (JLCPCB minimum 0.10 mm, PCBWay recommends 0.15 mm)`,
-    `- silkscreen lines at least ${RULES.silkWidth} mm, solder mask dams at least ${RULES.maskDam} mm`,
-    `- copper at least ${COPPER_EDGE_CLEARANCE} mm from the board edge${geometry.holes.length ? ` and ${HOLE_KEEPOUT} mm from the holes` : ''}`,
-    '- silkscreen never sits inside a solder mask opening',
-    '',
-    'This is art, not a tested electrical design.',
+    ...(preflight ? [
+      `Artwork preflight: ${preflight.profile}`,
+      preflight.issues.length ? 'Review these warnings before ordering:' : 'The exported artwork passed the checks below.',
+      ...preflight.issues.map(issue => `- ${issue}`),
+      `- copper width: ${preflight.limits.copperWidth} mm minimum, gap: ${preflight.limits.copperSpace} mm minimum`,
+      `- silkscreen width: ${preflight.limits.silkWidth} mm minimum, solder mask bridge: ${preflight.limits.maskDam} mm minimum`,
+      '- silkscreen in solder mask openings',
+      '',
+    ] : []),
+    `Generated copper clearance: ${COPPER_EDGE_CLEARANCE} mm from the board edge${geometry.holes.length ? ` and ${HOLE_KEEPOUT} mm from the holes` : ''}.`,
+    'Follow your board maker’s fabrication review before ordering.',
     '',
   ].filter(line => line !== null).join('\n');
 }

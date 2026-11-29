@@ -7,7 +7,11 @@ import '@fontsource/inter/700.css';
 import '@fontsource/inter/800.css';
 import '@fontsource/lora/600.css';
 import '@fontsource/jetbrains-mono/700.css';
-import { finishes, finishIds, defaultLevelFinishes, boardGeometry, luminance, adjustTone, quantize, removeSlivers, despeckle, buildLayers, fabricationFiles, orderNotes, checkRules, RULES, COPPER_EDGE_CLEARANCE } from './core.js';
+import {
+  finishes, finishIds, defaultLevelFinishes, boardGeometry, insideDistance, luminance, adjustTone,
+  quantize, removeSlivers, despeckle, buildLayers, fabricationFiles, orderNotes, checkRules,
+  fabricationProfiles, fabricationRules, ruleWarnings, FAB_ADJUSTED, FAB_CLIPPED,
+} from './core.js';
 
 const SANS = 'Inter, system-ui, -apple-system, "Segoe UI", Arial, sans-serif';
 const fontFamilies = {
@@ -80,6 +84,10 @@ function start(root) {
   const form = $('form'), fileInput = $('#pcb-file'), drop = $('.pcb-drop'), canvas = $('#pcb-preview'), stage = $('.pcb-stage'), levelList = $('.pcb-levels');
   const status = $('#pcb-status'), warnings = $('#pcb-warnings'), download = $('#pcb-download'), savePreview = $('#pcb-save-preview');
   const cropTools = $('.pcb-crop-tools'), subbar = $('.pcb-subbar'), panel = $('#pcb-side-panel');
+  const exportTools = $('[data-export-tools]'), exportKey = $('[data-export-key]'), reviewExport = $('[data-review-export]');
+  const preflightResult = $('[data-preflight-result]'), preflightIssues = $('[data-preflight-issues]');
+  const preflightLimits = $('[data-preflight-limits]'), fabSource = $('[data-fab-source]');
+  let preflight = null;
   const work = document.createElement('canvas'), workContext = work.getContext('2d', { willReadFrequently: true });
   let version = 0;
   const makeSide = (source, name, extra = {}) => ({ source, name, version: ++version, fit: 'cover', zoom: 1, offsetX: 0, offsetY: 0, levels: 4, brightness: 0, contrast: 0, invert: false, dither: false, cleanup: true, autoLevels: true, finishes: [...defaultLevelFinishes[4]], texts: [], ...extra });
@@ -129,9 +137,11 @@ function start(root) {
   }
   /** Settings shared by both sides of the board. */
   function settings() {
+    const mask = form.mask.value, profile = form.fabProfile.value;
     return {
       width: Number(form.width.value), height: Number(form.height.value), shape: form.shape.value, radius: Number(form.radius.value), holes: form.holes.checked,
-      pixelChoice: Number(form.detail.value), mask: form.mask.value, surface: form.surface.value, view: form.view.value,
+      pixelChoice: Number(form.detail.value), mask, surface: form.surface.value, view: form.view.value,
+      profile, limits: fabricationRules(profile, mask), highlight: form.exportChanges.checked,
     };
   }
   const pixelFor = (side, shared) => side.dither ? Math.max(0.2, shared.pixelChoice) : shared.pixelChoice;
@@ -331,7 +341,11 @@ function start(root) {
   }
 
   // ---- Image processing ----
-  function schedule() { clearTimeout(timer); timer = setTimeout(process, mode === 'crop' ? 350 : 60); }
+  function schedule() {
+    clearTimeout(timer);
+    download.disabled = true;
+    timer = setTimeout(process, mode === 'crop' ? 350 : 60);
+  }
   /** Turns one side into tone levels on a grid of `pixel` mm; cleanup sizes stay in millimetres. */
   function rasterize(side, geometry, pixel, cleanupPixel = pixel) {
     const gw = Math.ceil(geometry.width / pixel), gh = Math.ceil(geometry.height / pixel);
@@ -347,29 +361,43 @@ function start(root) {
   }
   function computeSide(id, geometry, shared) {
     const side = sides[id], pixel = pixelFor(side, shared), texts = side.texts.filter(item => item.value.trim());
-    const key = JSON.stringify([geometry, pixel, side.version, side.source ? sideFields.map(name => side[name]) : 0, side.source ? [side.finishes, side.autoLevels] : 0, texts]);
+    const hasArtwork = hasArt(side);
+    const key = JSON.stringify([geometry, pixel, shared.limits, side.version, side.source ? sideFields.map(name => side[name]) : 0, side.source ? [side.finishes, side.autoLevels] : 0, texts]);
     if (results[id]?.key === key) return;
     // One grid of tone levels plus the text on top, at a given pixel size.
-    const grid = (size, cleanupPixel) => {
+    const grid = (size, cleanupPixel, trackChanges = false) => {
       const fab = side.source ? rasterize(side, geometry, size, cleanupPixel) : { gw: Math.ceil(geometry.width / size), gh: Math.ceil(geometry.height / size) };
       const levels = fab.levels || new Uint8Array(fab.gw * fab.gh);
       const overrides = textLayer(texts, geometry, size, fab.gw, fab.gh);
-      return buildLayers(levels, fab.gw, fab.gh, side.source ? side.finishes : ['maskSubstrate'], geometry, size, { overrides });
+      return buildLayers(levels, fab.gw, fab.gh, side.source ? side.finishes : ['maskSubstrate'], geometry, size, { overrides, limits: shared.limits, trackChanges });
     };
-    const layers = grid(pixel, pixel);
+    const layers = grid(pixel, pixel, hasArtwork);
     let preview = { layers, pixel };
-    if (hasArt(side)) {
+    if (hasArtwork) {
       // The board photo is drawn from a finer grid (about 1800 px across) so curves and small
       // text look smooth; the Gerber files keep the chosen detail size. Dithered dots stay 1:1.
       const finePixel = side.dither && side.source ? pixel : Math.max(pixel / 3, Math.max(geometry.width, geometry.height) / 1800);
       if (finePixel < pixel * 0.9) preview = { layers: grid(finePixel, pixel), pixel: finePixel };
     }
-    results[id] = { key, pixel, geometry, plain: !hasArt(side), layers, preview, rules: hasArt(side) ? checkRules(layers, pixel) : null };
+    results[id] = { key, pixel, geometry, plain: !hasArtwork, layers, preview, rules: hasArtwork ? checkRules(layers, pixel, shared.limits) : null };
   }
   function process() {
+    clearTimeout(timer);
+    timer = 0;
     const shared = settings();
     let geometry;
-    try { geometry = boardGeometry(shared); } catch (error) { status.textContent = error.message; download.disabled = true; return; }
+    try {
+      geometry = boardGeometry(shared);
+    } catch (error) {
+      status.textContent = error.message;
+      geometryNow = preflight = results.front = results.back = null;
+      download.disabled = reviewExport.disabled = true;
+      preflightResult.dataset.state = 'warning';
+      preflightResult.textContent = 'Set valid board dimensions to check the export.';
+      preflightIssues.hidden = true;
+      canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+      return;
+    }
     geometryNow = geometry;
     for (const id of sideIds) computeSide(id, geometry, shared);
     draw(); report();
@@ -381,10 +409,11 @@ function start(root) {
     if (!results.front || !results.back) return;
     const shared = settings(), geometry = results.front.geometry, mask = maskColors[shared.mask];
     const ids = show === 'both' ? sideIds : [show];
-    const box = stage.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+    const box = stage.getBoundingClientRect(), exact = shared.view === 'export';
     // Leave room for the toolbars and the download button so everything fits on one screen.
     const headerTop = parseFloat(root.style.getPropertyValue('--pcb-top')) || 0;
-    const maxW = Math.max(240, box.width - 48), maxH = Math.max(240, Math.min(window.innerHeight - headerTop - 430, 700));
+    const maxW = Math.max(exact ? 120 : 240, box.width - (exact ? 42 : 48));
+    const maxH = Math.max(exact ? 125 : 240, Math.min(window.innerHeight - headerTop - 430, 700));
     const { width: w, height: h } = geometry;
     const caption = ids.length > 1 ? 26 : 0, gap = ids.length > 1 ? 28 : 0;
     let layout = 'row', scale = Math.min(maxW / w, maxH / h);
@@ -392,8 +421,11 @@ function start(root) {
       const row = Math.min((maxW - gap) / (2 * w), (maxH - caption) / h), column = Math.min(maxW / w, (maxH - gap - 2 * caption) / (2 * h));
       layout = row >= column ? 'row' : 'column'; scale = Math.max(row, column);
     }
+    if (exact) scale *= Number(form.exportZoom.value);
     const cssW = layout === 'row' ? ids.length * w * scale + gap * (ids.length - 1) : w * scale;
-    const cssH = layout === 'row' ? h * scale + caption : 2 * (h * scale + caption) + gap;
+    const boardH = layout === 'row' ? h * scale + caption : 2 * (h * scale + caption) + gap;
+    const cssH = boardH + (exact ? 26 : 0);
+    const dpr = Math.min(2, window.devicePixelRatio || 1, 3000 / Math.max(cssW, cssH));
     canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(cssH * dpr);
     canvas.style.width = `${cssW}px`; canvas.style.height = `${cssH}px`;
     const ctx = canvas.getContext('2d'), k = scale * dpr;
@@ -408,13 +440,23 @@ function start(root) {
         ctx.fillText(id === 'front' ? 'Front' : 'Back · turned over', x + board.width / 2, y + board.height + 19 * dpr);
       }
     });
+    if (exact) {
+      const length = Math.min(w, w < 20 ? 5 : 10);
+      const y = (boardH + 9) * dpr;
+      ctx.fillStyle = '#35445b';
+      ctx.fillRect(0, y, length * k, Math.max(1, dpr));
+      ctx.font = `600 ${11 * dpr}px ${SANS}`;
+      ctx.textAlign = 'left';
+      ctx.fillText(`${length} mm`, 0, y + 13 * dpr);
+    }
     const sideText = ids.length > 1 ? 'front and back' : `${show} side`;
-    canvas.setAttribute('aria-label', `Preview of the ${sideText} of a ${geometry.shape === 'circle' ? `${w} mm round` : `${w} by ${h} mm`} board with ${mask.label.toLowerCase()} solder mask`);
+    canvas.setAttribute('aria-label', `${exact ? 'Gerber artwork' : 'Preview'} of the ${sideText} of a ${geometry.shape === 'circle' ? `${w} mm round` : `${w} by ${h} mm`} board with ${mask.label.toLowerCase()} solder mask`);
   }
 
   /** Draws one side of the board at `k` canvas pixels per millimetre, like a product photo. */
   function renderBoard(result, s, k) {
     const { geometry } = result, mask = maskColors[s.mask];
+    if (s.view === 'export') return renderGerberArtwork(result, s, k, mask);
     const layerView = { copper: result.layers.copper, mask: result.layers.opening, silk: result.layers.silk }[s.view];
     // Layer views show the fabrication grid as it is; the board photo uses the finer preview grid.
     const { layers, pixel } = layerView ? result : result.preview, { width: gw, height: gh, finish } = layers;
@@ -503,6 +545,48 @@ function start(root) {
     return out;
   }
 
+  function renderGerberArtwork({ geometry, layers, pixel }, shared, k, mask) {
+    const colors = {
+      maskSubstrate: mask.substrate, maskCopper: mask.copper, bare: bareBoard,
+      gold: surfaces[shared.surface].color, silk: mask.silk,
+    };
+    const palette = finishIds.map(id => colors[id]);
+    const grid = document.createElement('canvas');
+    grid.width = layers.width;
+    grid.height = layers.height;
+    const image = new ImageData(grid.width, grid.height);
+    const clipped = [203, 50, 101], adjusted = [238, 154, 34];
+    for (let i = 0; i < layers.finish.length; i++) {
+      const adjustment = shared.highlight ? layers.adjustments?.[i] : 0;
+      const rgb = adjustment === FAB_CLIPPED ? clipped
+        : adjustment === FAB_ADJUSTED ? adjusted : palette[layers.finish[i]];
+      if (!rgb) continue;
+      const j = i * 4;
+      image.data[j] = rgb[0];
+      image.data[j + 1] = rgb[1];
+      image.data[j + 2] = rgb[2];
+      image.data[j + 3] = 255;
+    }
+    grid.getContext('2d').putImageData(image, 0, 0);
+    const out = document.createElement('canvas');
+    out.width = Math.max(1, Math.round(geometry.width * k));
+    out.height = Math.max(1, Math.round(geometry.height * k));
+    const ctx = out.getContext('2d');
+    outlinePath(ctx, geometry, k);
+    ctx.clip();
+    ctx.fillStyle = `rgb(${mask.substrate.join(',')})`;
+    ctx.fillRect(0, 0, out.width, out.height);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(grid, 0, 0, grid.width * pixel * k, grid.height * pixel * k);
+    ctx.globalCompositeOperation = 'destination-out';
+    for (const hole of geometry.holes) {
+      ctx.beginPath();
+      ctx.arc(hole.x * k, (geometry.height - hole.y) * k, hole.d / 2 * k, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    return out;
+  }
+
   /** Crop view: the full image, the board cut-out on top, and everything outside dimmed. */
   function drawCrop() {
     const geometry = geometryNow; if (!geometry) return;
@@ -579,16 +663,36 @@ function start(root) {
   }
 
   // ---- Modes and sides ----
-  function updateStageHint() { stageHint.hidden = mode !== 'preview' || !sides[show === 'both' ? 'front' : show].sample; }
+  function updateStageHint() { stageHint.hidden = mode !== 'preview' || form.view.value === 'export' || !sides[show === 'both' ? 'front' : show].sample; }
+  function syncView() {
+    const exact = mode === 'preview' && form.view.value === 'export';
+    const tilted = mode === 'preview' && !exact && form.tilt.checked;
+    exportTools.hidden = !exact;
+    exportKey.hidden = !form.exportChanges.checked;
+    $('[data-tilt-control]').hidden = exact;
+    stage.classList.toggle('is-export', exact);
+    stage.classList.toggle('is-tilted', tilted);
+    canvas.style.transform = tilted ? 'rotateX(18deg) rotateY(-14deg)' : '';
+    if (exact) {
+      stage.tabIndex = 0;
+      stage.setAttribute('role', 'region');
+      stage.setAttribute('aria-label', 'Scrollable Gerber artwork');
+    } else {
+      stage.removeAttribute('tabindex');
+      stage.removeAttribute('role');
+      stage.removeAttribute('aria-label');
+    }
+    updateStageHint();
+  }
   function setMode(next) {
     if (next === 'crop' && !current().source) return;
     mode = next;
     for (const button of root.querySelectorAll('[data-mode]')) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
     cropTools.hidden = mode !== 'crop'; subbar.hidden = mode === 'crop';
     stage.classList.toggle('is-cropping', mode === 'crop');
-    if (mode === 'crop') { canvas.style.transform = ''; stage.classList.remove('is-tilted'); canvas.tabIndex = 0; }
-    else { canvas.removeAttribute('tabindex'); stage.classList.toggle('is-tilted', form.tilt.checked); canvas.style.transform = form.tilt.checked ? 'rotateX(18deg) rotateY(-14deg)' : ''; }
-    updateStageHint();
+    if (mode === 'crop') canvas.tabIndex = 0;
+    else canvas.removeAttribute('tabindex');
+    syncView();
     if (mode === 'preview') process(); else draw();
   }
   function setShow(next) {
@@ -596,7 +700,7 @@ function start(root) {
     const previous = show; show = next;
     for (const button of root.querySelectorAll('[data-show]')) button.setAttribute('aria-pressed', String(button.dataset.show === show));
     updateStageHint();
-    if (mode !== 'preview' || previous === 'both' || next === 'both' || reducedMotion() || !canvas.animate) { draw(); return; }
+    if (mode !== 'preview' || form.view.value === 'export' || previous === 'both' || next === 'both' || reducedMotion() || !canvas.animate) { draw(); return; }
     // Turn the board over: rotate to edge-on, swap the side, rotate back.
     const base = canvas.style.transform || '';
     const out = canvas.animate([{ transform: `${base} rotateY(0deg)` }, { transform: `${base} rotateY(90deg)` }], { duration: 150, easing: 'ease-in', fill: 'forwards' });
@@ -609,6 +713,26 @@ function start(root) {
   }
 
   // ---- Report and files ----
+  function reportPreflight(shared) {
+    const issues = sideIds.flatMap(id => ruleWarnings(results[id].rules).map(issue => `${sideLabels[id]} · ${issue}`));
+    if (geometryNow.holes.some(hole => insideDistance(geometryNow, hole.x, hole.y) < hole.d / 2)) {
+      issues.unshift('A mounting hole crosses the outline. Reduce the corner radius or remove the holes.');
+    }
+    const { limits } = shared;
+    preflight = { profile: fabricationProfiles[shared.profile], limits, issues };
+    preflightResult.dataset.state = issues.length ? 'warning' : 'ok';
+    preflightResult.textContent = issues.length
+      ? 'Review the warnings before ordering.'
+      : 'The exported artwork passed these checks.';
+    preflightIssues.replaceChildren(...issues.map(issue => textSpan(issue, 'li')));
+    preflightIssues.hidden = !issues.length;
+    preflightLimits.textContent = `Minimum widths and gaps in mm. Copper width ${limits.copperWidth}, copper gap ${limits.copperSpace}, silkscreen width ${limits.silkWidth}, mask bridge ${limits.maskDam}. This also checks mounting holes against the outline, copper outside the board, and silkscreen in mask openings. Check the ZIP in your board maker’s Gerber viewer before ordering.`;
+    fabSource.hidden = shared.profile !== 'jlcpcb';
+    reviewExport.disabled = false;
+    download.firstChild.nodeValue = issues.length ? 'Download ZIP with warnings ' : 'Download Gerber ZIP ';
+    downloadMini.firstChild.nodeValue = issues.length ? 'ZIP with warnings ' : 'Download ZIP ';
+  }
+
   function report() {
     const geometry = geometryNow, shared = settings(), notes = [];
     const twoSided = !!sides.back.source && !!sides.front.source;
@@ -627,12 +751,6 @@ function start(root) {
     }
     if (sideIds.some(id => sides[id].texts.some(item => item.value.trim() && item.finish === 'gold'))) anyGold = true;
     if (anyGold) notes.push({ info: true, text: `Order with ${surfaces[shared.surface].label} as surface finish to get the metal look.` });
-    // Manufacturing check on the files that will be downloaded.
-    const checked = sideIds.filter(id => results[id].rules);
-    const broken = checked.reduce((sum, id) => sum + Object.values(results[id].rules).reduce((a, b) => a + b, 0), 0);
-    const widened = checked.reduce((sum, id) => sum + results[id].layers.fixed, 0);
-    if (checked.length && !broken) notes.push({ ok: true, text: `Manufacturing check passed: copper lines and gaps at least ${RULES.copperWidth} mm, print lines at least ${RULES.silkWidth} mm, copper ${COPPER_EDGE_CLEARANCE} mm from the edge. Fits JLCPCB and PCBWay.${widened ? ' Details that were too thin were widened automatically.' : ''}` });
-    else if (broken) notes.push(`Manufacturing check: ${broken} pixels are still finer than the makers’ minimum. Choose a coarser detail setting.`);
     if (shared.holes && !geometry.holes.length) notes.push(geometry.shape === 'circle' ? 'Mounting holes are only added to rectangular boards.' : 'Mounting holes need a board of at least 20 × 20 mm.');
     // A dark logo on white paper turns most of the board into print or metal; offer the one-click fix.
     let swapped = false;
@@ -662,7 +780,6 @@ function start(root) {
       const item = document.createElement('li');
       if (typeof note === 'string') { item.textContent = note; return item; }
       if (note.info) item.className = 'is-info';
-      if (note.ok) item.className = 'is-ok';
       if (!note.action) { item.textContent = note.text; return item; }
       const button = Object.assign(document.createElement('button'), { type: 'button', className: 'pcb-link', textContent: note.action });
       button.addEventListener('click', note.run);
@@ -670,6 +787,7 @@ function start(root) {
     }));
     updateStageHint();
     if (swapped) { process(); return; }
+    reportPreflight(shared);
     const shapeText = geometry.shape === 'circle' ? `⌀ ${geometry.width} mm` : `${geometry.width} × ${geometry.height} mm`;
     const sideText = id => sides[id].source ? `${sides[id].levels} tones` : hasArt(sides[id]) ? 'text' : 'plain';
     status.textContent = mode === 'crop'
@@ -677,15 +795,14 @@ function start(root) {
       : `${shapeText} · ${results.front.pixel} mm detail · front ${sideText('front')} · back ${sideText('back')}`;
     for (const label of root.querySelectorAll('[data-board-size]')) label.textContent = shapeText;
     updateSummaries();
-    download.disabled = false;
+    download.disabled = Boolean(timer);
   }
 
   function buildZip() {
     const geometry = geometryNow, shared = settings(), front = results.front, back = results.back.plain ? null : results.back;
     const used = new Set();
     for (const result of [front, back]) if (result) for (const v of result.layers.finish) if (v !== 255) used.add(finishIds[v]);
-    const passed = [front, back].every(result => !result || !result.rules || Object.values(result.rules).every(v => !v));
-    const notes = orderNotes({ geometry, pixel: front.pixel, maskColor: maskColors[shared.mask].label, surface: surfaces[shared.surface].label, usesGold: used.has('gold'), usesBare: used.has('bare'), backPixel: back ? back.pixel : null, frontArt: !front.plain, checked: passed });
+    const notes = orderNotes({ geometry, pixel: front.pixel, maskColor: maskColors[shared.mask].label, surface: surfaces[shared.surface].label, usesGold: used.has('gold'), usesBare: used.has('bare'), backPixel: back ? back.pixel : null, frontArt: !front.plain, preflight });
     const { files, stats } = fabricationFiles(front.layers, geometry, front.pixel, { name: 'pcb-art', notes, back: back && { layers: back.layers, pixel: back.pixel } });
     const zipped = zipSync(Object.fromEntries(Object.entries(files).map(([name, text]) => [name, strToU8(text)])), { level: 9 });
     return { zipped, stats };
@@ -766,7 +883,9 @@ function start(root) {
     syncBoardFields();
     updateOutputs();
     if (['zoom', 'offsetX', 'offsetY', 'fit'].includes(target.name) && mode === 'crop') requestCrop();
-    if (target.name === 'view' || target.name === 'mask' || target.name === 'surface') draw(); else schedule();
+    if (['view', 'exportZoom', 'exportChanges'].includes(target.name)) { syncView(); draw(); }
+    else if (target.name === 'surface') draw();
+    else schedule();
   });
   form.addEventListener('submit', event => event.preventDefault());
   fileInput.addEventListener('change', () => { loadFile(fileInput.files[0]); fileInput.value = ''; });
@@ -821,13 +940,19 @@ function start(root) {
   stage.addEventListener('drop', event => { event.preventDefault(); stage.classList.remove('is-over'); loadFile(event.dataTransfer.files[0]); });
   window.addEventListener('paste', event => { const item = [...(event.clipboardData?.items || [])].find(entry => entry.type.startsWith('image/')); if (item) loadFile(item.getAsFile()); });
   download.addEventListener('click', () => {
-    if (!results.front) return;
+    if (!preflight || timer || download.disabled) return;
     const { zipped } = buildZip();
     save(new Blob([zipped], { type: 'application/zip' }), `${baseName()}-gerbers.zip`);
     status.textContent = `Gerber ZIP ready · ${(zipped.length / 1024).toFixed(zipped.length > 102400 ? 0 : 1)} KB. Upload it unchanged to your PCB maker.`;
   });
   const downloadMini = $('[data-download-mini]');
   downloadMini.addEventListener('click', () => download.click());
+  reviewExport.addEventListener('click', () => {
+    form.view.value = 'export';
+    setMode('preview');
+    stage.focus({ preventScroll: true });
+    stage.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
+  });
   $('[data-goto-preview]').addEventListener('click', () => stage.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' }));
   new MutationObserver(() => { downloadMini.disabled = download.disabled; }).observe(download, { attributes: true, attributeFilter: ['disabled'] });
   /** A print-quality picture of the board (about 2400 px per side), independent of the screen size. */
@@ -844,7 +969,13 @@ function start(root) {
   savePreview.addEventListener('click', () => {
     if (mode === 'crop' || !results.front) { canvas.toBlob(blob => blob && save(blob, `${baseName()}-crop.png`), 'image/png'); return; }
     status.textContent = 'Rendering a high-resolution picture…';
-    setTimeout(() => exportPreview().toBlob(blob => { if (blob) save(blob, `${baseName()}-${show}.png`); report(); }, 'image/png'), 30);
+    setTimeout(() => {
+      if (!results.front) return;
+      exportPreview().toBlob(blob => {
+        if (blob) save(blob, `${baseName()}-${show}.png`);
+        if (!timer && results.front) report();
+      }, 'image/png');
+    }, 30);
   });
 
   // Pointer input: crop (drag, pinch, wheel) or a gentle 3D tilt in the preview.
@@ -875,12 +1006,12 @@ function start(root) {
         return;
       }
     }
-    if (!form.tilt.checked) return;
+    if (form.view.value === 'export' || !form.tilt.checked) return;
     tilt = { x: event.clientX, y: event.clientY }; stage.setPointerCapture(event.pointerId);
   });
   /** Pointer position in mm on the single board shown in the preview, or null. */
   function boardMm(event) {
-    if (mode !== 'preview' || show === 'both' || form.tilt.checked || !geometryNow) return null;
+    if (mode !== 'preview' || form.view.value === 'export' || show === 'both' || form.tilt.checked || !geometryNow) return null;
     const rect = canvas.getBoundingClientRect(); if (!rect.width) return null;
     const x = (event.clientX - rect.left) / rect.width * geometryNow.width, y = (event.clientY - rect.top) / rect.height * geometryNow.height;
     return x >= 0 && y >= 0 && x <= geometryNow.width && y <= geometryNow.height ? { x, y } : null;
@@ -940,7 +1071,7 @@ function start(root) {
     else return;
     event.preventDefault(); placementChanged();
   });
-  form.tilt.addEventListener('change', () => { stage.classList.toggle('is-tilted', form.tilt.checked); canvas.style.transform = form.tilt.checked ? 'rotateX(18deg) rotateY(-14deg)' : ''; });
+  form.tilt.addEventListener('change', syncView);
 
   // Sticky parts of the studio sit just below the site's sticky header.
   const trackHeader = () => { const band = document.querySelector('.site-header-band'); if (!band) return false; new ResizeObserver(() => root.style.setProperty('--pcb-top', `${band.offsetHeight}px`)).observe(band); return true; };
