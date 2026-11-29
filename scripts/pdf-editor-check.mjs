@@ -92,6 +92,59 @@ try {
   await page.locator('#pe-revert').click();
   assert.match(await page.locator('#pe-summary').textContent(), /4 changes/);
 
+  // Studio tools: highlight, draw, shape, whiteout, typed signature, stamp, undo/redo, rotate & blank page.
+  await page.locator('#pe-clear').click();
+  await page.locator('#pe-sample').click(); await ready();
+  const box = await page.locator('#pe-overlay').boundingBox();
+  // Highlight drag
+  await page.locator('#pe-tool-highlight').click();
+  await page.mouse.move(box.x + 40, box.y + 80); await page.mouse.down();
+  await page.mouse.move(box.x + 180, box.y + 105); await page.mouse.up();
+  assert.equal(await page.locator('#pe-vector .pe-hl-group rect').count(), 1);
+  // Draw stroke
+  await page.locator('#pe-tool-draw').click();
+  await page.mouse.move(box.x + 60, box.y + 140); await page.mouse.down();
+  await page.mouse.move(box.x + 120, box.y + 165); await page.mouse.move(box.x + 170, box.y + 145); await page.mouse.up();
+  assert.equal(await page.locator('#pe-vector path').count(), 1);
+  // Shape drag
+  await page.locator('#pe-tool-shape').click();
+  await page.mouse.move(box.x + 220, box.y + 80); await page.mouse.down();
+  await page.mouse.move(box.x + 320, box.y + 130); await page.mouse.up();
+  assert.ok(await page.locator('#pe-overlay .pe-obj').count() >= 3);
+  // Whiteout drag
+  await page.locator('#pe-tool-whiteout').click();
+  await page.mouse.move(box.x + 40, box.y + 180); await page.mouse.down();
+  await page.mouse.move(box.x + 150, box.y + 200); await page.mouse.up();
+  // Typed signature via dialog -> place on page
+  await page.locator('#pe-tool-sign').click();
+  await page.locator('.pe-sign-dialog').waitFor({ state: 'visible' });
+  await page.locator('#pe-sign-tab-type').click();
+  await page.locator('[data-sign-text]').fill('Umut Alisoglu');
+  await page.locator('[data-sign-save]').click();
+  await page.locator('#pe-overlay').click({ position: { x: 260, y: 240 } });
+  assert.equal(await page.locator('#pe-overlay .pe-obj img').count(), 1);
+  // Stamp placement
+  await page.locator('#pe-tool-stamp').click();
+  await page.locator('#pe-obj-stamp').selectOption('APPROVED');
+  await page.locator('#pe-overlay').click({ position: { x: 380, y: 120 } });
+  // Undo & Redo
+  const countBeforeUndo = await page.locator('#pe-overlay .pe-obj').count();
+  await page.locator('#pe-undo').click();
+  assert.equal(await page.locator('#pe-overlay .pe-obj').count(), countBeforeUndo - 1);
+  await page.locator('#pe-redo').click();
+  assert.equal(await page.locator('#pe-overlay .pe-obj').count(), countBeforeUndo);
+  // Rotate page & insert blank page
+  await page.locator('#pe-page-rotate').click();
+  await page.waitForFunction(() => document.querySelector('#advanced-workspace').getAttribute('aria-busy') === 'false');
+  await page.locator('#pe-page-add').click();
+  await page.waitForFunction(() => document.querySelector('#pe-pages').textContent === 'of 3' && document.querySelector('#advanced-workspace').getAttribute('aria-busy') === 'false');
+  const studioPdf = await saved(() => page.locator('#pe-download').click());
+  const studioDoc = await PDFDocument.load(studioPdf.bytes);
+  assert.equal(studioDoc.getPageCount(), 3);
+  assert.equal(studioDoc.getPage(0).getRotation().angle, 90);
+  await page.screenshot({ path: resolve(out, 'studio-1440.png'), fullPage: true });
+  console.log('PASS Adobe-style studio tools: highlight, draw, shape, whiteout, signature dialog, stamp, undo/redo, rotate & blank page.');
+
   // Own upload, bad files, zoom and mobile layouts.
   await page.locator('#pe-clear').click();
   assert.equal(await page.locator('#pe-editor').isVisible(), false);

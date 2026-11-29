@@ -10,6 +10,7 @@ const inputs = {
   heic: { extensions: ['heic', 'heif'], count: 1, each: 20e6 },
   compress: { extensions: ['pdf'], count: 1, each: 25e6 },
   split: { extensions: ['pdf'], count: 1, each: 25e6 },
+  edit: { extensions: ['pdf'], count: 1, each: 25e6 },
   metadata: { extensions: ['jpg', 'jpeg', 'png'], count: 1, each: 20e6 },
   'image-pdf': { extensions: raster, count: 50, each: 20e6, total: 100e6 },
   image: { extensions: raster, count: 50, each: 20e6, total: 100e6 },

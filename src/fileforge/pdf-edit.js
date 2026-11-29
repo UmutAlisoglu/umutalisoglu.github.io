@@ -118,10 +118,26 @@ export function sampleColors(image, box) {
 
 // Place (x, y, angle) from PDF user space on a flattened page. `transform` is the pdf.js
 // viewport transform at scale 1, `height` the flattened page height in points.
-export function viewPlacement(transform, height, x, y, angle) {
+export function viewPlacement(transform, height, x, y, angle = 0) {
   const [a, b, c, d, e, f] = transform;
   const co = Math.cos(angle), si = Math.sin(angle);
   return { x: a * x + c * y + e, y: height - (b * x + d * y + f), angle: -Math.atan2(b * co + d * si, a * co + c * si) };
+}
+
+export function viewPoint(transform, height, x, y) {
+  const [a, b, c, d, e, f] = transform;
+  return { x: a * x + c * y + e, y: height - (b * x + d * y + f) };
+}
+
+export function viewBox(transform, height, x, y, width, boxHeight) {
+  const p1 = viewPoint(transform, height, x, y);
+  const p2 = viewPoint(transform, height, x + width, y + boxHeight);
+  return {
+    x: Math.min(p1.x, p2.x),
+    y: Math.min(p1.y, p2.y),
+    width: Math.abs(p2.x - p1.x),
+    height: Math.abs(p2.y - p1.y),
+  };
 }
 
 // Characters the standard PDF fonts can draw (Latin-1 plus the Windows-1252 extras).
@@ -129,16 +145,108 @@ const WIN_EXTRA = new Set('\u20ac\u201a\u0192\u201e\u2026\u2020\u2021\u02c6\u203
 export const needsUnicode = text => [...String(text)].some(ch => ch.codePointAt(0) > 255 && !WIN_EXTRA.has(ch));
 
 const cleanLine = text => String(text).replace(/[\r\n\t\u2028\u2029]+/g, ' ');
+const cleanLines = text => String(text).replace(/\r\n?/g, '\n').split('\n').map(line => line.replace(/[\t\u2028\u2029]+/g, ' '));
+const clamp01 = (v, fallback = 1) => Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : fallback;
+const toRgb = (color, rgbFn, fallback = [0, 0, 0]) => {
+  const [r, g, b] = Array.isArray(color) && color.length >= 3 ? color : fallback;
+  return rgbFn(Math.max(0, Math.min(255, r)) / 255, Math.max(0, Math.min(255, g)) / 255, Math.max(0, Math.min(255, b)) / 255);
+};
 
-// edits: [{ page, kind: 'replace'|'add', x, y, angle, width, fontSize, text, removed, family, bold, italic, size, color, bg }]
-//   page is 0-based; replace covers the original line (x, y, angle, width, fontSize) and draws `text`.
-// options.flat: Map(pageIndex -> { jpeg: Uint8Array, width, height, transform }) replaces the page
-//   with an image that already has the patches painted in, so the original text is really gone.
+// edits: array of page edits (0-based output `page` index):
+//   - replace: { page, kind: 'replace', x, y, angle, width, fontSize, text, removed, family, bold, italic, size, color, bg }
+//   - add: { page, kind: 'add', x, y, angle, text, family, bold, italic, size, color } (supports \n multi-line)
+//   - whiteout: { page, kind: 'whiteout', x, y, width, height, color }
+//   - highlight: { page, kind: 'highlight', x, y, width, height, color, opacity }
+//   - shape: { page, kind: 'shape', shape: 'rect'|'ellipse'|'line'|'arrow', x, y, width, height, x2, y2, stroke, fill, strokeWidth, opacity }
+//   - draw: { page, kind: 'draw', points: [[x, y], ...], color, strokeWidth, opacity }
+//   - image / signature: { page, kind: 'image'|'signature', x, y, width, height, bytes: Uint8Array, mime, opacity }
+//   - stamp: { page, kind: 'stamp', stamp: 'check'|'cross'|'dot'|'text', text, x, y, width, height, color }
+// options.flat: Map(pageIndex -> { jpeg: Uint8Array, width, height, transform })
+// options.pageOps: [{ sourceIndex: number|null, rotateDelta?: number, width?: number, height?: number }]
+// options.formValues: { [fieldName]: string | boolean }
 // options.loadUnicodeFont: async () => bytes of a TrueType font for characters outside Latin-1.
-export async function buildEditedPdf(bytes, edits, { flat = new Map(), loadUnicodeFont } = {}) {
-  const { PDFDocument, StandardFonts, rgb, degrees } = await import('pdf-lib');
-  const doc = await PDFDocument.load(bytes, { updateMetadata: false });
-  const warnings = [], fonts = new Map();
+export async function buildEditedPdf(bytes, edits, { flat = new Map(), pageOps = null, formValues = null, loadUnicodeFont } = {}) {
+  const { PDFDocument, StandardFonts, BlendMode, LineCapStyle, rgb, degrees } = await import('pdf-lib');
+  const srcDoc = await PDFDocument.load(bytes, { updateMetadata: false });
+  const srcCount = srcDoc.getPageCount();
+  const hasPageOps = Array.isArray(pageOps) && pageOps.length > 0;
+  const structural = hasPageOps && (
+    pageOps.length !== srcCount ||
+    pageOps.some((op, idx) => op.sourceIndex === null || op.sourceIndex !== idx)
+  );
+
+  let doc = srcDoc;
+  let changed = 0;
+
+  if (structural) {
+    doc = await PDFDocument.create();
+    const copyMeta = (get, set) => { try { const v = get(); if (v) set(v); } catch {} };
+    copyMeta(() => srcDoc.getTitle(), v => doc.setTitle(v));
+    copyMeta(() => srcDoc.getAuthor(), v => doc.setAuthor(v));
+    copyMeta(() => srcDoc.getSubject(), v => doc.setSubject(v));
+    copyMeta(() => srcDoc.getCreator(), v => doc.setCreator(v));
+    const needed = [...new Set(pageOps.map(op => op.sourceIndex).filter(i => Number.isInteger(i) && i >= 0 && i < srcCount))];
+    const copiedMap = new Map();
+    if (needed.length) {
+      const copied = await doc.copyPages(srcDoc, needed);
+      needed.forEach((srcIdx, k) => copiedMap.set(srcIdx, copied[k]));
+    }
+    for (let i = 0; i < pageOps.length; i++) {
+      const op = pageOps[i];
+      if (op.sourceIndex === null || !copiedMap.has(op.sourceIndex)) {
+        doc.addPage([op.width || 595, op.height || 842]);
+      } else {
+        const page = doc.addPage(copiedMap.get(op.sourceIndex));
+        const delta = ((op.rotateDelta || 0) % 360 + 360) % 360;
+        if (delta && !flat.has(i)) {
+          page.setRotation(degrees((page.getRotation().angle + delta) % 360));
+        }
+      }
+    }
+    changed++;
+  } else if (hasPageOps) {
+    for (let i = 0; i < pageOps.length; i++) {
+      const delta = ((pageOps[i].rotateDelta || 0) % 360 + 360) % 360;
+      if (delta) {
+        if (!flat.has(i)) {
+          const page = doc.getPage(i);
+          page.setRotation(degrees((page.getRotation().angle + delta) % 360));
+        }
+        changed++;
+      }
+    }
+  }
+
+  if (formValues && typeof formValues === 'object' && !structural) {
+    const entries = Object.entries(formValues);
+    if (entries.length) {
+      try {
+        const form = doc.getForm();
+        let filled = 0;
+        for (const [name, value] of entries) {
+          try {
+            const field = form.getField(name);
+            if (typeof field.check === 'function') {
+              if (value) field.check(); else field.uncheck();
+              filled++;
+            } else if (typeof field.setText === 'function') {
+              field.setText(String(value ?? ''));
+              filled++;
+            } else if (typeof field.select === 'function') {
+              if (value) field.select(String(value));
+              filled++;
+            }
+          } catch { /* ignore unknown or incompatible field */ }
+        }
+        if (filled) {
+          changed += filled;
+          try { form.updateFieldAppearances(); } catch { /* custom font appearances may fail */ }
+        }
+      } catch { /* document has no AcroForm */ }
+    }
+  }
+
+  const warnings = [], fonts = new Map(), imageCache = new Map();
   let unicode = null, covered = null;
   const unicodeFont = async () => {
     if (unicode) return unicode;
@@ -154,17 +262,25 @@ export async function buildEditedPdf(bytes, edits, { flat = new Map(), loadUnico
     if (!fonts.has(name)) fonts.set(name, await doc.embedFont(StandardFonts[name]));
     return fonts.get(name);
   };
-  const encodable = (font, text) => { try { font.encodeText(text); return true; } catch { return false; } };
-  const pick = async edit => {
-    const text = cleanLine(edit.text);
-    if (edit.family !== 'unicode') {
-      const font = await standard(edit.family, edit.bold, edit.italic);
+  const encodable = (font, text) => { try { font.encodeText(text.replace(/\n/g, ' ')); return true; } catch { return false; } };
+  const pick = async (rawText, family, bold, italic, singleLine = true) => {
+    const text = singleLine ? cleanLine(rawText) : rawText;
+    if (family !== 'unicode') {
+      const font = await standard(family, bold, italic);
       if (encodable(font, text)) return { font, text };
     }
     const font = await unicodeFont();
-    const missing = [...new Set([...text])].filter(ch => !covered.has(ch.codePointAt(0)));
+    const missing = [...new Set([...text])].filter(ch => ch !== '\n' && !covered.has(ch.codePointAt(0)));
     if (missing.length) warnings.push(`Some characters (${missing.slice(0, 6).join(' ')}) are not in the fallback font and will show as empty squares.`);
     return { font, text };
+  };
+  const embedGraphic = async (edit) => {
+    if (!(edit.bytes instanceof Uint8Array) || !edit.bytes.length) return null;
+    const key = edit.bytes;
+    if (imageCache.has(key)) return imageCache.get(key);
+    const embedded = edit.mime === 'image/jpeg' ? await doc.embedJpg(edit.bytes) : await doc.embedPng(edit.bytes);
+    imageCache.set(key, embedded);
+    return embedded;
   };
 
   const byPage = new Map();
@@ -173,7 +289,7 @@ export async function buildEditedPdf(bytes, edits, { flat = new Map(), loadUnico
     if (!byPage.has(edit.page)) byPage.set(edit.page, []);
     byPage.get(edit.page).push(edit);
   }
-  let changed = 0;
+
   for (const [index, group] of [...byPage].sort((a, b) => a[0] - b[0])) {
     const raster = flat.get(index);
     let page = doc.getPage(index);
@@ -185,19 +301,154 @@ export async function buildEditedPdf(bytes, edits, { flat = new Map(), loadUnico
       page.drawImage(image, { x: 0, y: 0, width: raster.width, height: raster.height });
     } else {
       for (const edit of group) {
-        if (edit.kind !== 'replace') continue;
-        const [[cx, cy]] = coverQuad(edit), [r, g, b] = edit.bg || [255, 255, 255];
-        const angle = edit.angle || 0, w = edit.width + 2 * PAD, h = (ASCENT + DESCENT) * edit.fontSize + PAD;
-        page.drawRectangle({ x: cx, y: cy, width: w, height: h, rotate: degrees(angle * 180 / Math.PI), color: rgb(r / 255, g / 255, b / 255), borderWidth: 0 });
+        if (edit.kind === 'replace') {
+          const [[cx, cy]] = coverQuad(edit);
+          const angle = edit.angle || 0, w = edit.width + 2 * PAD, h = (ASCENT + DESCENT) * edit.fontSize + PAD;
+          page.drawRectangle({ x: cx, y: cy, width: w, height: h, rotate: degrees(angle * 180 / Math.PI), color: toRgb(edit.bg, rgb, [255, 255, 255]), borderWidth: 0 });
+        } else if (edit.kind === 'whiteout') {
+          page.drawRectangle({ x: edit.x, y: edit.y, width: Math.max(1, edit.width || 1), height: Math.max(1, edit.height || 1), color: toRgb(edit.color, rgb, [255, 255, 255]), borderWidth: 0 });
+        }
       }
     }
+
+    const mapPoint = (x, y) => raster ? viewPoint(raster.transform, raster.height, x, y) : { x, y };
+    const mapBox = (x, y, w, h) => raster ? viewBox(raster.transform, raster.height, x, y, w, h) : { x, y, width: w, height: h };
+
+    // 1. Highlights (multiply blend)
     for (const edit of group) {
+      if (edit.kind !== 'highlight') continue;
       changed++;
-      if (edit.removed || !cleanLine(edit.text).trim()) continue;
-      const { font, text } = await pick(edit);
+      const box = mapBox(edit.x, edit.y, Math.max(1, edit.width || 1), Math.max(1, edit.height || 1));
+      page.drawRectangle({
+        x: box.x, y: box.y, width: box.width, height: box.height,
+        color: toRgb(edit.color, rgb, [254, 240, 138]),
+        opacity: clamp01(edit.opacity, 0.38),
+        blendMode: BlendMode.Multiply,
+        borderWidth: 0,
+      });
+    }
+
+    // 2. Vector shapes
+    for (const edit of group) {
+      if (edit.kind !== 'shape') continue;
+      changed++;
+      const op = clamp01(edit.opacity, 1);
+      const sw = Math.max(0.5, edit.strokeWidth || 2);
+      const strokeColor = edit.stroke ? toRgb(edit.stroke, rgb, [31, 63, 184]) : undefined;
+      const fillColor = edit.fill ? toRgb(edit.fill, rgb, [230, 237, 252]) : undefined;
+      if (edit.shape === 'line' || edit.shape === 'arrow') {
+        const p1 = mapPoint(edit.x, edit.y);
+        const p2 = mapPoint(edit.x2 ?? (edit.x + (edit.width || 0)), edit.y2 ?? (edit.y + (edit.height || 0)));
+        const color = strokeColor || rgb(0.12, 0.25, 0.72);
+        page.drawLine({ start: p1, end: p2, thickness: sw, color, opacity: op, lineCap: LineCapStyle.Round });
+        if (edit.shape === 'arrow') {
+          const ang = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+          const head = Math.max(8, sw * 4.2);
+          const spread = 0.48; // ~27.5 deg
+          page.drawLine({ start: p2, end: { x: p2.x - head * Math.cos(ang - spread), y: p2.y - head * Math.sin(ang - spread) }, thickness: sw, color, opacity: op, lineCap: LineCapStyle.Round });
+          page.drawLine({ start: p2, end: { x: p2.x - head * Math.cos(ang + spread), y: p2.y - head * Math.sin(ang + spread) }, thickness: sw, color, opacity: op, lineCap: LineCapStyle.Round });
+        }
+      } else if (edit.shape === 'ellipse') {
+        const box = mapBox(edit.x, edit.y, Math.max(1, edit.width || 1), Math.max(1, edit.height || 1));
+        page.drawEllipse({
+          x: box.x + box.width / 2, y: box.y + box.height / 2,
+          xScale: box.width / 2, yScale: box.height / 2,
+          borderColor: strokeColor, borderWidth: strokeColor ? sw : 0,
+          color: fillColor, opacity: op, borderOpacity: op,
+        });
+      } else {
+        const box = mapBox(edit.x, edit.y, Math.max(1, edit.width || 1), Math.max(1, edit.height || 1));
+        page.drawRectangle({
+          x: box.x, y: box.y, width: box.width, height: box.height,
+          borderColor: strokeColor, borderWidth: strokeColor ? sw : 0,
+          color: fillColor, opacity: op, borderOpacity: op,
+        });
+      }
+    }
+
+    // 3. Freehand ink strokes
+    for (const edit of group) {
+      if (edit.kind !== 'draw' || !Array.isArray(edit.points) || !edit.points.length) continue;
+      changed++;
+      const color = toRgb(edit.color, rgb, [17, 24, 39]);
+      const sw = Math.max(0.5, edit.strokeWidth || 2.5);
+      const op = clamp01(edit.opacity, 1);
+      const pts = edit.points.map(([px, py]) => mapPoint(px, py));
+      if (pts.length === 1) {
+        page.drawCircle({ x: pts[0].x, y: pts[0].y, size: sw / 2, color, opacity: op });
+      } else {
+        for (let i = 1; i < pts.length; i++) {
+          page.drawLine({ start: pts[i - 1], end: pts[i], thickness: sw, color, opacity: op, lineCap: LineCapStyle.Round });
+        }
+      }
+    }
+
+    // 4. Images & signatures
+    for (const edit of group) {
+      if (edit.kind !== 'image' && edit.kind !== 'signature') continue;
+      const embedded = await embedGraphic(edit);
+      if (!embedded) continue;
+      changed++;
+      const box = mapBox(edit.x, edit.y, Math.max(4, edit.width || 80), Math.max(4, edit.height || 40));
+      page.drawImage(embedded, { x: box.x, y: box.y, width: box.width, height: box.height, opacity: clamp01(edit.opacity, 1) });
+    }
+
+    // 5. Stamps (check, cross, dot, or bordered text stamp)
+    for (const edit of group) {
+      if (edit.kind !== 'stamp') continue;
+      changed++;
+      const box = mapBox(edit.x, edit.y, Math.max(8, edit.width || 18), Math.max(8, edit.height || 18));
+      const color = toRgb(edit.color, rgb, [22, 101, 52]);
+      const sw = Math.max(1.6, Math.min(box.width, box.height) * 0.14);
+      if (edit.stamp === 'check') {
+        const p1 = { x: box.x + box.width * 0.15, y: box.y + box.height * 0.45 };
+        const p2 = { x: box.x + box.width * 0.42, y: box.y + box.height * 0.18 };
+        const p3 = { x: box.x + box.width * 0.88, y: box.y + box.height * 0.82 };
+        page.drawLine({ start: p1, end: p2, thickness: sw, color, lineCap: LineCapStyle.Round });
+        page.drawLine({ start: p2, end: p3, thickness: sw, color, lineCap: LineCapStyle.Round });
+      } else if (edit.stamp === 'cross') {
+        page.drawLine({ start: { x: box.x + box.width * 0.18, y: box.y + box.height * 0.18 }, end: { x: box.x + box.width * 0.82, y: box.y + box.height * 0.82 }, thickness: sw, color, lineCap: LineCapStyle.Round });
+        page.drawLine({ start: { x: box.x + box.width * 0.18, y: box.y + box.height * 0.82 }, end: { x: box.x + box.width * 0.82, y: box.y + box.height * 0.18 }, thickness: sw, color, lineCap: LineCapStyle.Round });
+      } else if (edit.stamp === 'dot') {
+        page.drawCircle({ x: box.x + box.width / 2, y: box.y + box.height / 2, size: Math.min(box.width, box.height) * 0.36, color });
+      } else {
+        const label = cleanLine(edit.text || 'APPROVED').trim() || 'APPROVED';
+        const fontSize = Math.max(9, Math.min(18, box.height * 0.48));
+        const { font, text } = await pick(label, 'sans', true, false, true);
+        page.drawRectangle({ x: box.x, y: box.y, width: box.width, height: box.height, borderColor: color, borderWidth: 1.8, opacity: 0.08, color });
+        const textWidth = font.widthOfTextAtSize(text, fontSize);
+        page.drawText(text, {
+          x: box.x + Math.max(6, (box.width - textWidth) / 2),
+          y: box.y + (box.height - fontSize * 0.72) / 2,
+          size: fontSize, font, color,
+        });
+      }
+    }
+
+    // 6. Text replacements and added text (supports multi-line \n for added text)
+    for (const edit of group) {
+      if (edit.kind === 'whiteout') { changed++; continue; }
+      if (edit.kind !== 'replace' && edit.kind !== 'add') continue;
+      changed++;
+      const lines = edit.kind === 'add' ? cleanLines(edit.text) : [cleanLine(edit.text)];
+      if (edit.removed || !lines.some(line => line.trim())) continue;
+      const size = edit.size || edit.fontSize || 12;
+      const { font, text } = await pick(lines.join('\n'), edit.family, edit.bold, edit.italic, false);
       const where = raster ? viewPlacement(raster.transform, raster.height, edit.x, edit.y, edit.angle || 0) : { x: edit.x, y: edit.y, angle: edit.angle || 0 };
-      const [r, g, b] = edit.color || [0, 0, 0];
-      page.drawText(text, { x: where.x, y: where.y, size: edit.size || edit.fontSize || 12, font, color: rgb(r / 255, g / 255, b / 255), rotate: degrees(where.angle * 180 / Math.PI) });
+      const color = toRgb(edit.color, rgb, [0, 0, 0]);
+      const rad = where.angle, step = size * 1.25;
+      const rendered = text.split('\n');
+      rendered.forEach((lineText, lineIndex) => {
+        if (!lineText.trim()) return;
+        const offsetX = lineIndex * step * Math.sin(rad);
+        const offsetY = -lineIndex * step * Math.cos(rad);
+        page.drawText(lineText, {
+          x: where.x + offsetX,
+          y: where.y + offsetY,
+          size, font, color,
+          rotate: degrees(rad * 180 / Math.PI),
+        });
+      });
     }
   }
   return { bytes: await doc.save(), warnings: [...new Set(warnings)], changed };

@@ -126,3 +126,77 @@ test('weight and slant reported by pdf.js are kept', () => {
   const [line] = groupTextItems([item('Heading', 10, 10, 50)], { f1: { fontFamily: 'sans-serif', bold: true, italic: true } });
   assert.deepEqual([line.family, line.bold, line.italic], ['sans', true, true]);
 });
+
+// 1x1 transparent PNG bytes for image/signature embedding tests
+const PNG_1X1 = Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64'));
+
+test('highlights, whiteouts, vector shapes, freehand drawings, signatures, stamps and multiline text export cleanly', async () => {
+  const original = await samplePdf();
+  const edits = [
+    { page: 0, kind: 'highlight', x: 38, y: 216, width: 120, height: 18, color: [254, 240, 138], opacity: 0.42 },
+    { page: 0, kind: 'whiteout', x: 40, y: 176, width: 90, height: 16, color: [255, 255, 255] },
+    { page: 0, kind: 'shape', shape: 'rect', x: 20, y: 20, width: 100, height: 50, stroke: [31, 63, 184], fill: [230, 237, 252], strokeWidth: 2, opacity: 0.9 },
+    { page: 0, kind: 'shape', shape: 'ellipse', x: 140, y: 20, width: 60, height: 40, stroke: [220, 38, 38], fill: null, strokeWidth: 2, opacity: 1 },
+    { page: 0, kind: 'shape', shape: 'arrow', x: 220, y: 30, x2: 320, y2: 70, stroke: [22, 101, 52], strokeWidth: 2.5, opacity: 1 },
+    { page: 0, kind: 'draw', points: [[50, 90], [80, 110], [120, 95]], color: [17, 24, 39], strokeWidth: 2.5, opacity: 1 },
+    { page: 0, kind: 'signature', x: 250, y: 120, width: 90, height: 32, bytes: PNG_1X1, mime: 'image/png', opacity: 1 },
+    { page: 0, kind: 'stamp', stamp: 'check', x: 200, y: 200, width: 20, height: 20, color: [22, 101, 52] },
+    { page: 0, kind: 'stamp', stamp: 'text', text: 'APPROVED', x: 240, y: 200, width: 96, height: 28, color: [31, 63, 184] },
+    { page: 0, kind: 'add', x: 40, y: 150, angle: 0, text: 'Line one\nLine two', family: 'sans', bold: false, italic: false, size: 12, color: [0, 0, 0] },
+  ];
+  const result = await buildEditedPdf(original, edits);
+  assert.equal(result.changed, 10);
+  assert.deepEqual(result.warnings, []);
+  const { pages } = await textOf(result.bytes);
+  assert.match(pages[0], /APPROVED/);
+  assert.match(pages[0], /Line one/);
+  assert.match(pages[0], /Line two/);
+});
+
+test('page operations reorder, rotate, duplicate, delete and insert blank pages accurately', async () => {
+  const doc = await PDFDocument.create(), font = await doc.embedFont(StandardFonts.Helvetica);
+  const p1 = doc.addPage([400, 300]); p1.drawText('Page Alpha', { x: 40, y: 200, size: 14, font });
+  const p2 = doc.addPage([400, 300]); p2.drawText('Page Beta', { x: 40, y: 200, size: 14, font });
+  doc.setTitle('MultiPage');
+  const bytes = await doc.save();
+
+  const result = await buildEditedPdf(bytes, [
+    { page: 0, kind: 'add', x: 40, y: 100, angle: 0, text: 'On Beta', family: 'sans', size: 12, color: [0, 0, 0] },
+    { page: 1, kind: 'add', x: 40, y: 100, angle: 0, text: 'Blank Note', family: 'sans', size: 12, color: [0, 0, 0] },
+  ], {
+    pageOps: [
+      { sourceIndex: 1, rotateDelta: 90 },
+      { sourceIndex: null, width: 400, height: 300 },
+      { sourceIndex: 0, rotateDelta: 0 },
+    ],
+  });
+  const outDoc = await PDFDocument.load(result.bytes);
+  assert.equal(outDoc.getPageCount(), 3);
+  assert.equal(outDoc.getTitle(), 'MultiPage');
+  assert.equal(outDoc.getPage(0).getRotation().angle, 90);
+  const { pages } = await textOf(result.bytes);
+  assert.match(pages[0], /Page Beta/);
+  assert.match(pages[0], /On Beta/);
+  assert.match(pages[1], /Blank Note/);
+  assert.match(pages[2], /Page Alpha/);
+});
+
+test('AcroForm text and checkbox values are preserved and filled cleanly', async () => {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([400, 300]);
+  const form = doc.getForm();
+  const nameField = form.createTextField('full_name');
+  nameField.addToPage(page, { x: 40, y: 200, width: 160, height: 24 });
+  const agreeBox = form.createCheckBox('agree');
+  agreeBox.addToPage(page, { x: 40, y: 160, width: 18, height: 18 });
+  const bytes = await doc.save();
+
+  const result = await buildEditedPdf(bytes, [], {
+    formValues: { full_name: 'Umut Alisoglu', agree: true },
+  });
+  assert.equal(result.changed, 2);
+  const outDoc = await PDFDocument.load(result.bytes);
+  const outForm = outDoc.getForm();
+  assert.equal(outForm.getTextField('full_name').getText(), 'Umut Alisoglu');
+  assert.equal(outForm.getCheckBox('agree').isChecked(), true);
+});
