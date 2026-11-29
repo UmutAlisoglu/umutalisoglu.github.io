@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { bitmapRectangles, bitmapGerber, boardGeometry, buildLayers, despeckle, quantize, outlineGerber, drillFile, fabricationFiles, orderNotes, insideDistance } from '../src/pcb-art/core.js';
+import { checkRules, fabricationProfiles, fabricationRules, ruleWarnings, FAB_ADJUSTED, FAB_CLIPPED } from '../src/pcb-art/core.js';
 
 // Reads rectangle flashes back from a Gerber layer and paints them onto a grid.
 function rasterize(text, width, height, pixel, boardHeight) {
@@ -139,6 +140,53 @@ test('text overrides win over the image', () => {
   for (let x = 4; x < 16; x++) overrides[10 * size + x] = 4; // silk
   const layers = buildLayers(new Uint8Array(size * size), size, size, ['maskSubstrate'], geometry, pixel, { overrides });
   assert.equal(layers.silk[10 * size + 8], 1); assert.equal(layers.silk[5 * size + 8], 0);
+});
+
+test('JLCPCB black and white mask limits apply to cleanup and checks on the Gerber grid', () => {
+  const pixel = 0.1, size = 50;
+  const geometry = boardGeometry({ width: 5, height: 5 });
+  const levels = new Uint8Array(size * size);
+  for (let y = 10; y < 40; y++) {
+    levels.fill(1, y * size + 10, y * size + 40);
+    levels[y * size + 24] = 0;
+  }
+  const center = 24 * size + 24;
+  const palette = ['maskSubstrate', 'bare'];
+  const generic = buildLayers(levels, size, size, palette, geometry, pixel);
+  const blackMask = fabricationRules('jlcpcb', 'black');
+  assert.equal(blackMask.maskDam, 0.13);
+  assert.equal(fabricationRules('jlcpcb', 'white').maskDam, 0.13);
+  assert.equal(fabricationRules('jlcpcb', 'blue').maskDam, 0.1);
+  assert.equal(generic.opening[center], 0);
+  const found = ruleWarnings(checkRules(generic, pixel, blackMask));
+  assert.deepEqual(found, ['narrow solder mask bridges']);
+  const layers = buildLayers(levels, size, size, palette, geometry, pixel, { limits: blackMask, trackChanges: true });
+  assert.equal(layers.opening[center], 1);
+  assert.equal(layers.adjustments[center], FAB_ADJUSTED);
+  assert.deepEqual(ruleWarnings(checkRules(layers, pixel, blackMask)), []);
+  const notes = orderNotes({
+    geometry, pixel, maskColor: 'Black', surface: 'ENIG', usesGold: false, usesBare: true,
+    preflight: { profile: fabricationProfiles.jlcpcb, limits: blackMask, issues: found.map(issue => `Front · ${issue}`) },
+  });
+  assert.match(notes, /JLCPCB · 2 layers, 1 oz copper/);
+  assert.match(notes, /Front · narrow solder mask bridges/);
+  assert.match(notes, /solder mask bridge: 0\.13 mm minimum/);
+  assert.doesNotMatch(notes, /passed/);
+});
+
+test('export overlay identifies edge clipping without altering the Gerber layers', () => {
+  const pixel = 0.1, size = 50;
+  const geometry = boardGeometry({ width: 5, height: 5 });
+  const levels = new Uint8Array(size * size).fill(1);
+  const palette = ['maskSubstrate', 'gold'];
+  const standard = buildLayers(levels, size, size, palette, geometry, pixel);
+  const tracked = buildLayers(levels, size, size, palette, geometry, pixel, { trackChanges: true });
+  assert.equal(tracked.adjustments[25 * size + 1], FAB_CLIPPED);
+  assert.equal(tracked.adjustments[25 * size + 25], 0);
+  const standardFiles = fabricationFiles(standard, geometry, pixel).files;
+  const trackedFiles = fabricationFiles(tracked, geometry, pixel).files;
+  assert.deepEqual(trackedFiles, standardFiles);
+  assert.deepEqual(rasterize(trackedFiles['pcb-art.GTL'], size, size, pixel, geometry.height), tracked.copper);
 });
 
 test('every Gerber layer carries the X2 attributes CAM tools use to align and identify it', () => {
