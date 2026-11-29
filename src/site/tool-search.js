@@ -24,7 +24,7 @@ for (const directory of document.querySelectorAll('[data-tool-directory]')) {
     grid.hidden = tools.length === 0;
     empty.hidden = tools.length !== 0;
     clear.hidden = !search.value;
-    count.textContent = initial ? 'Popular tools to get started' : `${tools.length} ${tools.length === 1 ? 'task' : 'tasks'}${query ? ' matching your search' : category === 'All tools' ? ' available' : ` in ${category.toLowerCase()}`}`;
+    count.textContent = initial ? 'Popular tools to get started' : `${tools.length} ${tools.length === 1 ? 'task' : 'tasks'}${query ? ' matching your search' : category === 'All tools' ? ' available' : ` in ${category === 'PDFs' ? 'PDFs' : category.toLowerCase()}`}`;
     categories.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.toolCategory === category)));
     if (syncURL && !compact) {
       const url = new URL(location.href);

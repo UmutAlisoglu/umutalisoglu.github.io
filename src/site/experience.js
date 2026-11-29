@@ -60,9 +60,9 @@ if ('IntersectionObserver' in window && !reducedMotion.matches) {
       observer.unobserve(entry.target);
       if (reducedMotion.matches) continue;
       entry.target.animate([
-        { opacity: 0.75, transform: 'translateY(12px)' },
+        { opacity: 0.92, transform: 'translateY(8px)' },
         { opacity: 1, transform: 'translateY(0)' },
-      ], { duration: 450, easing: 'cubic-bezier(.2,.65,.3,1)' });
+      ], { duration: 280, easing: 'cubic-bezier(.2,.7,.3,1)' });
     }
   }, { threshold: 0.08 });
   document.querySelectorAll('.hero-stage, .home-now, .home-bench, .premium-project, .premium-tool-grid, .personal-current, .personal-about, .personal-contact, .about-intro, .story-section, .release-panel').forEach(element => observer.observe(element));

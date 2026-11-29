@@ -5,6 +5,7 @@ const link = document.querySelector('#feedback-github');
 const email = document.querySelector('#feedback-email');
 const repositories = {
   website: 'umutalisoglu.github.io',
+  'pcb-studio': 'umutalisoglu.github.io',
   fileforge: 'fileforge',
   repodock: 'repodock',
   'skate-scape': 'skate-scape',

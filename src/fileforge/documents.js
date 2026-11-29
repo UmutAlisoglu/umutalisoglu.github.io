@@ -99,7 +99,7 @@ $('#document-run').addEventListener('click', async () => {
         if (current !== sequence) return;
         if (data.type === 'error') { stop(); report(data.message, true); return; }
         if (!(data.blob instanceof Blob)) { stop(); report('No result was produced.', true); return; }
-        stop(); publish(data); report('Your result is ready.');
+        stop(); publish(data); report('Conversion complete. Review or download below.');
       };
       worker.onerror = () => { if (current === sequence) { stop(); report('The local engine could not finish. Try a smaller input.', true); } };
       worker.postMessage({ kind, text: $('#document-text').value, options });
