@@ -12,6 +12,7 @@ import {
   quantize, removeSlivers, despeckle, buildLayers, fabricationFiles, orderNotes, checkRules,
   fabricationProfiles, fabricationRules, ruleWarnings, FAB_ADJUSTED, FAB_CLIPPED,
 } from './core.js';
+import { PROJECT_IMAGE_LIMIT, readProject, writeProject } from './project-file.js';
 
 const SANS = 'Inter, system-ui, -apple-system, "Segoe UI", Arial, sans-serif';
 const fontFamilies = {
@@ -87,6 +88,9 @@ function start(root) {
   const exportTools = $('[data-export-tools]'), exportKey = $('[data-export-key]'), reviewExport = $('[data-review-export]');
   const preflightResult = $('[data-preflight-result]'), preflightIssues = $('[data-preflight-issues]');
   const preflightLimits = $('[data-preflight-limits]'), fabSource = $('[data-fab-source]');
+  const projectFile = $('[data-project-file]'), saveProjectButton = $('[data-save-project]');
+  const openProjectButton = $('[data-open-project]'), projectStatus = $('[data-project-status]');
+  let projectBusy = false, artworkLoads = 0;
   let preflight = null;
   const work = document.createElement('canvas'), workContext = work.getContext('2d', { willReadFrequently: true });
   let version = 0;
@@ -817,40 +821,144 @@ function start(root) {
     return `pcb-art-${safe}-${geometryNow.width}x${geometryNow.height}mm`;
   }
 
-  /** Decodes an image file into a canvas of at most 3000 px per side. */
+  function updateProjectButtons() {
+    openProjectButton.disabled = projectBusy;
+    saveProjectButton.disabled = projectBusy || artworkLoads > 0;
+  }
+  function showProjectStatus(message, error = false) {
+    projectStatus.textContent = message;
+    projectStatus.toggleAttribute('data-error', error);
+  }
+  function sourcePng(source) {
+    if (!source) return Promise.resolve(null);
+    return new Promise((resolve, reject) => {
+      source.toBlob(blob => blob ? resolve(blob) : reject(new Error('An artwork image could not be saved.')), 'image/png');
+    });
+  }
+  async function saveProject() {
+    if (saveProjectButton.disabled) return;
+    if (timer) process();
+    if (!geometryNow) {
+      showProjectStatus('Set valid board dimensions before saving.', true);
+      return;
+    }
+    const shared = settings();
+    const state = {
+      board: {
+        width: shared.width, height: shared.height, shape: shared.shape,
+        radius: clamp(shared.radius, 0, 150), holes: shared.holes,
+        preset: form.preset.value, detail: shared.pixelChoice, mask: shared.mask,
+        surface: shared.surface, profile: shared.profile,
+      },
+      editing, show, view: shared.view, sides,
+    };
+    const filename = `${baseName()}.pcbart`;
+    projectBusy = true;
+    form.inert = true;
+    updateProjectButtons();
+    showProjectStatus('Saving project…');
+    try {
+      const [front, back] = await Promise.all(sideIds.map(id => sourcePng(state.sides[id].source)));
+      save(await writeProject(state, { front, back }), filename);
+      showProjectStatus(`Saved ${filename}.`);
+    } catch (error) {
+      showProjectStatus(error.message, true);
+    } finally {
+      form.inert = projectBusy = false;
+      updateProjectButtons();
+    }
+  }
+  async function openProject(file) {
+    if (!file || projectBusy) return;
+    projectBusy = true;
+    form.inert = true;
+    updateProjectButtons();
+    showProjectStatus('Opening project…');
+    try {
+      const { project, images } = await readProject(file);
+      // Decode both before replacing any state so an invalid file preserves the current design.
+      const artwork = await Promise.all(sideIds.map(id => images[id] ? readImage(images[id]) : null))
+        .catch(() => { throw new Error('One of the saved artwork images could not be opened.'); });
+      sides = Object.fromEntries(sideIds.map((id, index) => {
+        const side = project.sides[id];
+        return [id, makeSide(artwork[index], side.name, { ...side, texts: side.texts.map(item => newText(item)) })];
+      }));
+      const { board } = project;
+      for (const field of ['width', 'height', 'shape', 'radius', 'preset', 'detail', 'mask', 'surface']) {
+        form[field].value = board[field];
+      }
+      form.holes.checked = board.holes;
+      form.fabProfile.value = board.profile;
+      form.view.value = project.view;
+      form.exportZoom.value = '1';
+      form.exportChanges.checked = false;
+      form.tilt.checked = false;
+      detailTouched = true;
+      editing = project.editing;
+      syncBoardFields();
+      writeForm();
+      setShow(project.show);
+      setMode('preview');
+      showProjectStatus(`Opened ${file.name}.`);
+    } catch (error) {
+      showProjectStatus(error.message, true);
+    } finally {
+      form.inert = projectBusy = false;
+      updateProjectButtons();
+    }
+  }
+
+  /** Decodes an image file into a canvas bounded by the project artwork limit. */
   async function readImage(blob) {
     const url = URL.createObjectURL(blob), image = new Image();
     image.decoding = 'async'; image.src = url;
     try {
       await image.decode();
       const naturalW = image.naturalWidth || 1000, naturalH = image.naturalHeight || 1000;
-      const copy = document.createElement('canvas'), fit = Math.min(1, 3000 / Math.max(naturalW, naturalH));
+      const copy = document.createElement('canvas'), fit = Math.min(1, PROJECT_IMAGE_LIMIT / Math.max(naturalW, naturalH));
       copy.width = Math.max(1, Math.round(naturalW * fit)); copy.height = Math.max(1, Math.round(naturalH * fit));
       copy.getContext('2d').drawImage(image, 0, 0, copy.width, copy.height);
       return copy;
     } finally { URL.revokeObjectURL(url); }
   }
+  async function readArtwork(task) {
+    artworkLoads++;
+    updateProjectButtons();
+    try {
+      return await task();
+    } finally {
+      artworkLoads--;
+      updateProjectButtons();
+    }
+  }
   async function loadFile(file) {
-    if (!file) return;
+    if (!file || projectBusy) return;
+    if (file.name?.toLowerCase().endsWith('.pcbart')) { await openProject(file); return; }
     if (!/^image\/(png|jpeg|webp|gif|svg\+xml|bmp)$/.test(file.type)) { status.textContent = 'Please choose a PNG, JPG, WebP, GIF or SVG image.'; return; }
+    const board = sides, target = editing, side = current();
     let copy;
-    try { copy = await readImage(file); } catch { status.textContent = 'This image could not be opened. Try another file.'; return; }
+    try { copy = await readArtwork(() => readImage(file)); } catch { status.textContent = 'This image could not be opened. Try another file.'; return; }
+    if (board !== sides) return;
     // A new picture starts centred and filling the board; tone choices of this side are kept.
-    Object.assign(current(), { source: copy, name: file.name, sample: false, template: null, autoLevels: true, autoCheck: true, autoSwapped: false, invert: false, version: ++version, fit: 'cover', zoom: 1, offsetX: 0, offsetY: 0 });
+    Object.assign(side, { source: copy, name: file.name, sample: false, template: null, autoLevels: true, autoCheck: true, autoSwapped: false, invert: false, version: ++version, fit: 'cover', zoom: 1, offsetX: 0, offsetY: 0 });
     // A first own image usually needs less fine detail than the sample card.
     if (!detailTouched) form.detail.value = '0.15';
-    if (editing === 'front' && sides.back.sample) Object.assign(sides.back, { source: null, name: 'Plain, no artwork', sample: false, version: ++version });
+    if (target === 'front' && sides.back.sample) Object.assign(sides.back, { source: null, name: 'Plain, no artwork', sample: false, version: ++version });
     writeForm();
-    if (show !== 'both') setShow(editing);
-    setMode('crop');
+    if (target === editing) {
+      if (show !== 'both') setShow(editing);
+      setMode('crop');
+    }
     schedule();
   }
   /** Opens a picture example: a real image run through the default look, ready to download. */
   async function loadExample(id) {
-    const example = examples[id]; if (!example) return;
+    const example = examples[id]; if (!example || projectBusy) return;
+    const board = sides;
     status.textContent = `Loading the ${example.name.toLowerCase()} example…`;
     let copy;
-    try { copy = await readImage(await (await fetch(example.url)).blob()); } catch { status.textContent = 'The example could not be loaded. Try your own image instead.'; return; }
+    try { copy = await readArtwork(async () => readImage(await (await fetch(example.url)).blob())); } catch { status.textContent = 'The example could not be loaded. Try your own image instead.'; return; }
+    if (board !== sides) return;
     applyPreset(example.preset); form.mask.value = example.mask; form.surface.value = example.surface; form.detail.value = '0.15'; detailTouched = false;
     sides = { front: makeSide(copy, `${example.name} example`, { sample: true, example: id }), back: makeSide(null, 'Plain, no artwork') };
     syncBoardFields(); editing = 'front'; writeForm(); setShow('front'); setMode('preview');
@@ -888,6 +996,10 @@ function start(root) {
     else schedule();
   });
   form.addEventListener('submit', event => event.preventDefault());
+  openProjectButton.addEventListener('click', () => projectFile.click());
+  projectFile.addEventListener('change', () => { openProject(projectFile.files[0]); projectFile.value = ''; });
+  saveProjectButton.addEventListener('click', saveProject);
+  updateProjectButtons();
   fileInput.addEventListener('change', () => { loadFile(fileInput.files[0]); fileInput.value = ''; });
   $('#pcb-sample').addEventListener('click', () => {
     sides = sampleSides();
