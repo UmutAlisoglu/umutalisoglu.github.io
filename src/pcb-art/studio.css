@@ -20,6 +20,7 @@
 .pcb-controls { grid-column:1; grid-row:2; display:flex; flex-direction:column; gap:4px; }
 .pcb-output, .pcb-controls, #pcb-templates { scroll-margin-top:calc(var(--pcb-top,0px) + 12px); }
 .pcb-board-error { margin:0; color:#8a3c16; font-size:13px; }
+#pcb-mounting summary small { margin-left:auto; margin-right:10px; color:var(--pcb-muted); font-size:12px; }
 .pcb-group { border:0; border-bottom:1px solid var(--pcb-line); margin:0; padding:16px 0 18px; display:grid; gap:12px; min-width:0; }
 .pcb-group:last-child { border-bottom:0; }
 .pcb-group legend { font:700 11px/1 var(--sans); letter-spacing:1.2px; text-transform:uppercase; color:var(--pcb-ink); padding:16px 0 4px; float:left; width:100%; }

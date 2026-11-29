@@ -49,6 +49,18 @@
             </div>
             <p class="pcb-board-error" data-board-error role="status" hidden></p>
           </fieldset>
+          <details class="pcb-more" id="pcb-mounting">
+            <summary>Mounting holes <small data-mounting-summary hidden></small></summary>
+            <div class="pcb-more-body">
+              <label class="pcb-field">Hole pattern<select name="holePattern"><option value="none">No holes</option><option value="keyring">Top centre · keyring</option><option value="corners">Four corners</option></select></label>
+              <div class="pcb-row" data-mounting-fields hidden>
+                <label class="pcb-field">Hole diameter<span class="pcb-unit"><input name="holeDiameter" type="number" min="1" max="12" step="0.1" value="3.2"><span>mm</span></span></label>
+                <label class="pcb-field">Centre offset<span class="pcb-unit"><input name="holeInset" type="number" min="2" max="50" step="0.1" value="4"><span>mm</span></span></label>
+              </div>
+              <p class="pcb-hint" data-mounting-hint hidden></p>
+              <p class="pcb-board-error" data-mounting-error role="status" hidden></p>
+            </div>
+          </details>
           <details class="pcb-more pcb-template-wrap" id="pcb-templates">
             <summary>Design templates</summary>
             <div class="pcb-more-body pcb-templates"></div>
@@ -116,7 +128,6 @@
             <summary>More board options</summary>
             <div class="pcb-more-body">
               <label class="pcb-field">Detail<select name="detail"><option value="0.1">Fine · 0.1 mm</option><option value="0.15" selected>Balanced · 0.15 mm</option><option value="0.2">Bold · 0.2 mm</option><option value="0.3">Chunky · 0.3 mm</option></select></label>
-              <label class="pcb-check"><input name="holes" type="checkbox"> Four 3.2 mm mounting holes</label>
             </div>
           </details>
         </fieldset>
@@ -150,6 +161,7 @@
           <p class="pcb-preflight-result" data-preflight-result aria-live="polite">Checking the artwork…</p>
           <ul class="pcb-preflight-issues" data-preflight-issues hidden></ul>
           <div class="pcb-preflight-links">
+            <button type="button" class="pcb-link" data-edit-mounting hidden>Edit mounting holes</button>
             <button type="button" class="pcb-link" data-review-export>Review Gerber artwork</button>
             <details><summary>Rules checked</summary><p class="pcb-hint" data-preflight-limits></p><a class="pcb-link" href="https://jlcpcb.com/capabilities/Capabilities?type=1" data-fab-source hidden>JLCPCB’s published capabilities ↗</a></details>
           </div>
