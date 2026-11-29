@@ -88,6 +88,7 @@ function start(root) {
   const exportTools = $('[data-export-tools]'), exportKey = $('[data-export-key]'), reviewExport = $('[data-review-export]');
   const preflightResult = $('[data-preflight-result]'), preflightIssues = $('[data-preflight-issues]');
   const preflightLimits = $('[data-preflight-limits]'), fabSource = $('[data-fab-source]');
+  const boardError = $('[data-board-error]'), artworkControls = $('[data-artwork-controls]'), previewControls = $('.pcb-output');
   const projectFile = $('[data-project-file]'), saveProjectButton = $('[data-save-project]');
   const openProjectButton = $('[data-open-project]'), projectStatus = $('[data-project-status]');
   let projectBusy = false, artworkLoads = 0;
@@ -132,7 +133,13 @@ function start(root) {
   form.mask.value = 'blue'; form.surface.value = 'hasl'; form.detail.value = '0.1';
 
   function syncBoardFields() {
+    const circle = form.shape.value === 'circle';
     form.radius.closest('label').hidden = form.shape.value !== 'rounded';
+    $('[data-rectangle-size]').hidden = circle;
+    $('[data-circle-size]').hidden = !circle;
+    if (circle) form.diameter.value = form.width.value && form.height.value
+      ? Math.min(Number(form.width.value), Number(form.height.value))
+      : '';
     $('[data-custom]').hidden = form.preset.value !== 'custom';
   }
   function applyPreset(id) {
@@ -323,11 +330,19 @@ function start(root) {
   function applyTemplate(id, { focus = true } = {}) {
     const template = templates[id]; if (!template) return;
     applyPreset(template.preset); form.mask.value = template.mask; form.surface.value = template.surface; form.detail.value = '0.15'; detailTouched = false;
-    const build = (spec, side) => spec ? makeSide(spec.art(), `${template.label} template`, { template: id, autoLevels: false, cleanup: true, texts: spec.texts.map(item => newText(item)) }) : makeSide(null, side === 'back' ? 'Plain, no artwork' : '', {});
+    const build = (spec, side) => {
+      if (!spec) return makeSide(null, side === 'back' ? 'Plain, no artwork' : '');
+      const finishes = [...(spec.finishes ?? defaultLevelFinishes[4])];
+      return makeSide(spec.art(), `${template.label} template`, {
+        template: id, autoLevels: false, levels: finishes.length, finishes,
+        texts: spec.texts.map(item => newText(item)),
+      });
+    };
     sides = { front: build(template.front, 'front'), back: build(template.back, 'back') };
     syncBoardFields(); editing = 'front'; writeForm(); setShow('front'); setMode('preview');
-    status.textContent = `${template.label} template loaded. Change the texts on the left.`;
-    if (focus) textList.querySelector('input')?.focus({ preventScroll: true });
+    status.textContent = `${template.label} template loaded.`;
+    if (focus && matchMedia('(max-width:980px)').matches) jumpTo(previewControls);
+    else if (focus) textList.querySelector('input')?.focus({ preventScroll: true });
   }
   for (const [id, template] of Object.entries(templates)) {
     const button = control('button', { type: 'button', className: 'pcb-template' }); button.dataset.template = id;
@@ -394,6 +409,8 @@ function start(root) {
       geometry = boardGeometry(shared);
     } catch (error) {
       status.textContent = error.message;
+      boardError.textContent = error.message;
+      boardError.hidden = false;
       geometryNow = preflight = results.front = results.back = null;
       download.disabled = reviewExport.disabled = true;
       preflightResult.dataset.state = 'warning';
@@ -402,21 +419,28 @@ function start(root) {
       canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
       return;
     }
+    boardError.hidden = true;
     geometryNow = geometry;
     for (const id of sideIds) computeSide(id, geometry, shared);
     draw(); report();
   }
 
   // ---- Drawing ----
+  function stageWidth() {
+    const style = getComputedStyle(stage);
+    return stage.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  }
+
   function draw() {
     if (mode === 'crop') { drawCrop(); return; }
     if (!results.front || !results.back) return;
     const shared = settings(), geometry = results.front.geometry, mask = maskColors[shared.mask];
     const ids = show === 'both' ? sideIds : [show];
-    const box = stage.getBoundingClientRect(), exact = shared.view === 'export';
+    const exact = shared.view === 'export';
     // Leave room for the toolbars and the download button so everything fits on one screen.
     const headerTop = parseFloat(root.style.getPropertyValue('--pcb-top')) || 0;
-    const maxW = Math.max(exact ? 120 : 240, box.width - (exact ? 42 : 48));
+    const maxW = stageWidth();
+    if (maxW <= 0) return;
     const maxH = Math.max(exact ? 125 : 240, Math.min(window.innerHeight - headerTop - 430, 700));
     const { width: w, height: h } = geometry;
     const caption = ids.length > 1 ? 26 : 0, gap = ids.length > 1 ? 28 : 0;
@@ -595,9 +619,11 @@ function start(root) {
   function drawCrop() {
     const geometry = geometryNow; if (!geometry) return;
     const side = current(), shared = settings(), mask = maskColors[shared.mask];
-    const box = stage.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
     const { width: w, height: h } = geometry, accent = getComputedStyle(root).getPropertyValue('--pcb-accent').trim() || '#3159d9';
-    const cssW = Math.max(260, box.width - 32), maxH = Math.max(280, Math.min(window.innerHeight * 0.7, 760) - 32);
+    const cssW = stageWidth();
+    if (cssW <= 0) return;
+    const maxH = Math.max(280, Math.min(window.innerHeight * 0.7, 760) - 32);
     const scale = Math.min(cssW * 0.76 / w, (maxH - 40) * 0.82 / h);
     // Leave room around the board so the parts of the image outside it stay visible.
     const cssH = Math.min(maxH, Math.max(240, h * scale / 0.7 + 40));
@@ -734,7 +760,7 @@ function start(root) {
     fabSource.hidden = shared.profile !== 'jlcpcb';
     reviewExport.disabled = false;
     download.firstChild.nodeValue = issues.length ? 'Download ZIP with warnings ' : 'Download Gerber ZIP ';
-    downloadMini.firstChild.nodeValue = issues.length ? 'ZIP with warnings ' : 'Download ZIP ';
+    downloadMini.textContent = issues.length ? 'ZIP with warnings' : 'Download ZIP';
   }
 
   function report() {
@@ -948,6 +974,7 @@ function start(root) {
     if (target === editing) {
       if (show !== 'both') setShow(editing);
       setMode('crop');
+      if (matchMedia('(max-width:980px)').matches) jumpTo(canvas, 'center');
     }
     schedule();
   }
@@ -979,6 +1006,9 @@ function start(root) {
     if (target.dataset.textField) { textInput(target); return; }
     if (target.name === 'look') { applyLook(target.value); return; }
     if (target.name === 'preset') applyPreset(target.value);
+    else if (target.name === 'diameter') {
+      form.width.value = form.height.value = target.value;
+    }
     else if (['width', 'height', 'shape', 'radius'].includes(target.name)) form.preset.value = 'custom';
     if (target.name === 'detail') detailTouched = true;
     if (target.name === 'invert') Object.assign(current(), { autoSwapped: false, autoCheck: false });
@@ -1065,7 +1095,15 @@ function start(root) {
     stage.focus({ preventScroll: true });
     stage.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
   });
-  $('[data-goto-preview]').addEventListener('click', () => stage.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' }));
+  function jumpTo(element, block = 'start') {
+    element.focus({ preventScroll: true });
+    element.scrollIntoView({ block, behavior: reducedMotion() ? 'auto' : 'smooth' });
+  }
+  $('[data-goto-preview]').addEventListener('click', () => {
+    if (mode === 'crop') setMode('preview');
+    jumpTo(previewControls);
+  });
+  $('[data-goto-artwork]').addEventListener('click', () => jumpTo(artworkControls));
   new MutationObserver(() => { downloadMini.disabled = download.disabled; }).observe(download, { attributes: true, attributeFilter: ['disabled'] });
   /** A print-quality picture of the board (about 2400 px per side), independent of the screen size. */
   function exportPreview() {
@@ -1193,7 +1231,10 @@ function start(root) {
   // A link like /projects/pcb-art-studio/?template=badge opens straight on that template.
   const linked = new URLSearchParams(location.search).get('template');
   const linkedExample = new URLSearchParams(location.search).get('example');
-  if (linked && Object.hasOwn(templates, linked)) applyTemplate(linked, { focus: false });
+  if (linked && Object.hasOwn(templates, linked)) {
+    $('#pcb-templates').open = true;
+    applyTemplate(linked, { focus: false });
+  }
   else { syncBoardFields(); writeForm(); }
   if (linkedExample && Object.hasOwn(examples, linkedExample)) loadExample(linkedExample);
   root.classList.add('is-ready');
@@ -1487,6 +1528,14 @@ function templateCanvas(width, height, draw) {
   return canvas;
 }
 const INK = { board: '#000', copper: '#505050', metal: '#afafaf', silk: '#fff' };
+const swatchFinishes = defaultLevelFinishes[5];
+const swatchLabels = {
+  maskSubstrate: 'MASK OVER FR-4',
+  bare: 'BARE FR-4',
+  maskCopper: 'MASK OVER COPPER',
+  gold: 'EXPOSED METAL',
+  silk: 'SILKSCREEN',
+};
 const templates = {
   card: {
     label: 'Business card', hint: 'Name, title, contacts', preset: 'card', mask: 'black', surface: 'enig',
@@ -1570,6 +1619,28 @@ const templates = {
         { value: 'TAKE A BREAK', y: 7.8, size: 4.2, font: 'sans', finish: 'silk', shape: 'arcTop' },
         { value: 'MADE BY YOUR NAME', y: 92.2, size: 3.2, font: 'sans', finish: 'silk', shape: 'arcBottom' },
         { value: 'AB', x: 50, y: 50.6, size: 12, font: 'heavy', finish: 'maskSubstrate' },
+      ],
+    },
+    back: null,
+  },
+  swatches: {
+    label: 'Material swatches', hint: 'Compare all five finishes on one board', preset: 'square', mask: 'blue', surface: 'enig',
+    front: {
+      finishes: swatchFinishes,
+      art: () => templateCanvas(80, 80, (ctx, t) => {
+        swatchFinishes.forEach((_, index) => {
+          const y = 16 + index * 12;
+          const grey = Math.round(255 * (index + 0.5) / swatchFinishes.length);
+          t.rect(6, y, 23, 9, INK.silk, 1);
+          t.rect(7.2, y + 1.2, 20.6, 6.6, `rgb(${grey},${grey},${grey})`, 0.5);
+        });
+      }),
+      texts: [
+        { value: 'PCB MATERIAL SWATCH', x: 7.5, y: 11, size: 4, font: 'mono', align: 'left' },
+        ...swatchFinishes.map((finish, index) => ({
+          value: swatchLabels[finish], x: 42, y: (20.5 + index * 12) / 80 * 100,
+          size: 2.7, font: 'mono', align: 'left',
+        })),
       ],
     },
     back: null,
