@@ -24,6 +24,15 @@
     <section class="pcb-intro"><div><p class="eyebrow">BROWSER TOOL / IMAGE TO GERBER</p><h1>PCB Art Studio<span class="accent-dot">.</span><br><em>Your picture, on a real board.</em></h1></div><p>Drop in a picture or start from a template, add your own text and see the finished board, front and back, before you order it. Then download Gerber files for JLCPCB, PCBWay or Aisler. Business cards, badges, coasters or wall art. Your image never leaves your device.</p></section>
 
     <section class="pcb-studio" data-pcb-studio aria-label="PCB Art Studio">
+      <div class="pcb-project-files">
+        <div class="pcb-project-actions">
+          <button type="button" class="button secondary" data-open-project disabled>Open project</button>
+          <button type="button" class="button secondary" data-save-project disabled>Save project</button>
+          <input type="file" accept=".pcbart" data-project-file hidden aria-label="PCB Art Studio project file">
+        </div>
+        <p class="pcb-hint">A local .pcbart file keeps both sides editable. Save a copy before opening another board.</p>
+        <p class="pcb-project-status" role="status" data-project-status></p>
+      </div>
       <form class="pcb-layout" autocomplete="off"><div class="pcb-controls">
         <ol class="pcb-steps" aria-label="How it works"><li><b>1</b>Add an image</li><li><b>2</b>Pick a look</li><li><b>3</b>Download</li></ol>
         <div class="pcb-template-wrap"><p class="pcb-template-title">Or start from a template</p><div class="pcb-templates"></div></div>
