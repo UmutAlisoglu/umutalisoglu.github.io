@@ -32,7 +32,7 @@ try {
       assert.equal(await page.locator('h1').count(), 1, path);
       const title = await page.title(); assert.ok(!titles.has(title), title); titles.add(title);
       assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), `https://alisoglu.com${path}`);
-      assert.equal(await page.locator('header nav [aria-current]').count(), ['/privacy/', '/idea-machine/', '/games/'].includes(path) ? 0 : 1, path);
+      assert.equal(await page.locator('header nav [aria-current]').count(), ['/privacy/', '/idea-machine/', '/games/', '/downloads/'].includes(path) ? 0 : 1, path);
       assert.equal(await page.locator('footer a[href="/privacy/"]').count(), 1);
       const duplicates = await page.evaluate(() => { const ids = [...document.querySelectorAll('[id]')].map(node => node.id); return ids.filter((id, index) => ids.indexOf(id) !== index); });
       assert.deepEqual(duplicates, [], path);

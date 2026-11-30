@@ -11,12 +11,11 @@ try {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(base);
-  const finder = page.locator('[data-open-tools]');
-  await finder.click();
+  await page.keyboard.press('Control+k');
   await page.locator('#tool-switcher-query').fill('merge pdf');
   await page.locator('#tool-switcher-results a').first().click();
   assert.equal(new URL(page.url()).pathname, '/tools/merge-pdf/');
-  console.log('PASS tool finder opens the requested tool directly from the home page.');
+  console.log('PASS tool finder opens the requested tool via Ctrl+K from the home page.');
 
   await page.goto(base + '/tools/');
   const search = page.locator('[data-tool-directory] input[type=search]');

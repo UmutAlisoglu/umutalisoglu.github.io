@@ -50,25 +50,3 @@ if (band) {
   window.addEventListener('scroll', updateHeader, { passive: true });
   updateHeader();
 }
-
-// Never hide content while waiting for an observer. A failed enhancement leaves
-// the complete page visible, including when navigating back to a scrolled page.
-if ('IntersectionObserver' in window && !reducedMotion.matches) {
-  const observer = new IntersectionObserver(entries => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-      observer.unobserve(entry.target);
-      if (reducedMotion.matches) continue;
-      entry.target.animate([
-        { opacity: 0.92, transform: 'translateY(8px)' },
-        { opacity: 1, transform: 'translateY(0)' },
-      ], { duration: 280, easing: 'cubic-bezier(.2,.7,.3,1)' });
-    }
-  }, { threshold: 0.08 });
-  document.querySelectorAll('.hero-stage, .home-now, .home-bench, .premium-project, .premium-tool-grid, .personal-current, .personal-about, .personal-contact, .about-intro, .story-section, .release-panel').forEach(element => observer.observe(element));
-  reducedMotion.addEventListener('change', () => {
-    if (!reducedMotion.matches) return;
-    observer.disconnect();
-    document.getAnimations().forEach(animation => animation.finish());
-  });
-}

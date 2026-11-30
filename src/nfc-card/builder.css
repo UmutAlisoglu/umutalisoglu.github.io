@@ -1,6 +1,9 @@
 /* NFC Card Builder: builds on the PCB Art Studio layout (studio.css). */
 .nfc-page .pcb-intro>div>p { margin:0 0 14px; font-size:17px; line-height:1.6; color:var(--pcb-muted); max-width:560px; }
 .nfc-page .local-badge { display:inline-flex; align-items:center; gap:7px; padding:6px 11px; border:1px solid; border-radius:999px; font-size:13px; }
+.pcb-steps { list-style:none; display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; margin:0; padding:12px 0 14px; border-bottom:1px solid var(--pcb-line); }
+.pcb-steps li { display:inline-flex; align-items:center; gap:7px; font-size:12px; font-weight:500; color:var(--pcb-ink); }
+.pcb-steps b { display:inline-grid; place-items:center; width:20px; height:20px; border-radius:50%; background:var(--pcb-accent); color:#fff; font:600 11px/1 var(--mono,monospace); flex:none; }
 .nfc-rows { display:grid; gap:8px; }
 .nfc-row { display:grid; grid-template-columns:104px minmax(0,1fr); gap:8px; }
 .nfc-row select, .nfc-row input { width:100%; min-height:38px; border:1px solid var(--pcb-line); border-radius:8px; background:#fff; color:var(--pcb-ink); font:500 13px var(--sans); padding:7px 9px; }

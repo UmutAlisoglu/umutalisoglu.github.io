@@ -7,7 +7,7 @@ const dialog = document.createElement('dialog');
 dialog.className = 'tool-switcher';
 dialog.setAttribute('aria-labelledby', 'tool-switcher-title');
 dialog.setAttribute('aria-describedby', 'tool-switcher-hint');
-dialog.innerHTML = `<header class="tool-switcher-heading"><div><p>FILEFORGE / QUICK NAVIGATION</p><h2 id="tool-switcher-title">Find a tool</h2></div><button type="button" data-close-tools aria-label="Close tool finder">×</button></header>
+dialog.innerHTML = `<header class="tool-switcher-heading"><div><p>FileForge · Quick navigation</p><h2 id="tool-switcher-title">Find a tool</h2></div><button type="button" data-close-tools aria-label="Close tool finder">×</button></header>
   <div class="tool-switcher-search"><label for="tool-switcher-query">What would you like to do?</label><input id="tool-switcher-query" type="search" placeholder="Try “PNG to PDF” or “remove background”" maxlength="120" autocomplete="off" aria-controls="tool-switcher-results" aria-describedby="tool-switcher-hint"></div>
   <p class="tool-switcher-status" role="status" aria-live="polite" aria-atomic="true"></p>
   <ul id="tool-switcher-results" class="tool-switcher-results" aria-label="Matching tools"></ul>

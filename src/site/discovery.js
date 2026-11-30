@@ -3,8 +3,8 @@ export function discoveryTags(path, metadata = {}) {
   if (path === '/tools/product-kit/') return '<meta name="robots" content="noindex, follow">';
   const url = `https://alisoglu.com${path}`;
   const tool = allToolPages.find(tool => path === `/tools/${tool.slug}/`);
-  const person = { '@type': 'Person', '@id': 'https://alisoglu.com/#umut', name: 'Umut Alisoglu', url: 'https://alisoglu.com/about/', email: 'mailto:umut@alisoglu.com', description: 'Software developer behind FileForge, Repodock and PCB Art Studio.', knowsAbout: ['Browser-based file tools', 'Local-first software', 'Windows desktop apps', 'PCB design', 'Gerber files'], sameAs: ['https://github.com/UmutAlisoglu'] };
-  const site = { '@type': 'WebSite', '@id': 'https://alisoglu.com/#website', name: 'Umut Alisoglu', alternateName: ['Alisoglu', 'alisoglu.com'], url: 'https://alisoglu.com/', author: { '@id': person['@id'] }, description: 'Practical software by Umut Alisoglu: FileForge local file tools, Repodock for Windows and PCB Art Studio for image-to-Gerber circuit board art. Currently building a PCB AIO Tool.', inLanguage: 'en', publisher: { '@id': person['@id'] } };
+  const person = { '@type': 'Person', '@id': 'https://alisoglu.com/#umut', name: 'Umut Alisoglu', url: 'https://alisoglu.com/about/', email: 'mailto:umut@alisoglu.com', description: 'Builder and software developer creating local-first web tools, Windows developer utilities, and image-to-Gerber hardware pipelines.', knowsAbout: ['Local-first web apps', 'WebAssembly & Web Workers', 'Windows desktop tools', 'PCB design & Gerber files', 'Web NFC'], sameAs: ['https://github.com/UmutAlisoglu'] };
+  const site = { '@type': 'WebSite', '@id': 'https://alisoglu.com/#website', name: 'Umut Alisoglu', alternateName: ['Alisoglu', 'alisoglu.com'], url: 'https://alisoglu.com/', author: { '@id': person['@id'] }, description: 'Portfolio and project showcase of Umut Alisoglu: PCB Art Studio, NFC Card Builder, FileForge local file tools, Repodock for Windows, and interactive browser experiments.', inLanguage: 'en', publisher: { '@id': person['@id'] } };
   const webpage = { '@type': path === '/about/' ? 'ProfilePage' : 'WebPage', '@id': `${url}#page`, url, inLanguage: 'en', isPartOf: { '@id': site['@id'] }, about: { '@id': person['@id'] }, author: { '@id': person['@id'] }, ...(metadata.image ? { primaryImageOfPage: { '@type': 'ImageObject', url: metadata.image, contentUrl: metadata.image, width: 1200, height: 630 }, image: metadata.image } : {}), ...(path === '/about/' || path === '/' ? { mainEntity: { '@id': person['@id'] } } : {}) };
   const graph = [person, site, webpage];
   const decode = text => text?.replaceAll('&amp;', '&').replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&lt;', '<').replaceAll('&gt;', '>');
@@ -13,7 +13,7 @@ export function discoveryTags(path, metadata = {}) {
   if (tool) {
     const appID = `${url}#app`;
     webpage.mainEntity = { '@id': appID }; webpage.about = { '@id': appID };
-    graph.push({ '@type': 'WebApplication', '@id': appID, name: `${tool.name} — FileForge`, url, description: tool.description, applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any modern browser', browserRequirements: 'JavaScript enabled', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, author: { '@id': person['@id'] }, featureList: ['Runs on your device', 'No file uploads', 'No account required', 'No saved conversion history'] });
+    graph.push({ '@type': 'WebApplication', '@id': appID, name: `${tool.name} | FileForge`, url, description: tool.description, applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any modern browser', browserRequirements: 'JavaScript enabled', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, author: { '@id': person['@id'] }, featureList: ['Runs on your device', 'No file uploads', 'No account required', 'No saved conversion history'] });
     graph.push({ '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Home', item: 'https://alisoglu.com/' }, { '@type': 'ListItem', position: 2, name: 'Tools', item: 'https://alisoglu.com/tools/' }, { '@type': 'ListItem', position: 3, name: tool.name, item: url }] });
   }
   const desktop = {
@@ -47,7 +47,7 @@ export function discoveryTags(path, metadata = {}) {
   if (path !== '/' && !graph.some(item => item['@type'] === 'BreadcrumbList')) {
     const sections = { '/projects/': 'Projects', '/tools/': 'Tools' };
     const parent = Object.keys(sections).find(prefix => path !== prefix && path.startsWith(prefix));
-    const crumbs = [['Home', 'https://alisoglu.com/'], ...(parent ? [[sections[parent], `https://alisoglu.com${parent}`]] : []), [decode(metadata.title || '').split(' — ')[0] || path, url]];
+    const crumbs = [['Home', 'https://alisoglu.com/'], ...(parent ? [[sections[parent], `https://alisoglu.com${parent}`]] : []), [decode(metadata.title || '').split(/\s+\|\s+/)[0] || path, url]];
     graph.push({ '@type': 'BreadcrumbList', itemListElement: crumbs.map(([name, item], index) => ({ '@type': 'ListItem', position: index + 1, name, item })) });
   }
   // Questions answered visibly on the page, so answer engines can quote them directly.

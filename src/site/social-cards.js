@@ -7,9 +7,9 @@ export const OG_WIDTH = 1200, OG_HEIGHT = 630;
 const local = ['Runs on your device', 'No upload', 'Free, no account'];
 
 const pages = {
-  '/': { home: true, eyebrow: 'Software & personal projects', title: 'Umut Alisoglu', em: 'I make tools for everyday work.', chips: ['FileForge', 'Repodock', 'PCB Art Studio'], visual: { kind: 'home' } },
-  '/about/': { eyebrow: 'About', title: 'Umut Alisoglu', em: 'Software, tools & hardware.', subtitle: 'The person behind FileForge, Repodock and PCB Art Studio. Currently building a PCB AIO Tool.', chips: ['Practical software', 'Local first', 'GitHub: UmutAlisoglu'], visual: { kind: 'monogram' } },
-  '/projects/': { eyebrow: 'Projects & experiments', title: 'Projects', em: 'Things I build and ship.', subtitle: 'FileForge file tools, the Repodock project launcher, PCB Art Studio and a few experiments.', chips: ['FileForge', 'Repodock', 'PCB Art Studio'], visual: { kind: 'stack' } },
+  '/': { home: true, eyebrow: 'Software, tools, and hardware', title: 'Umut Alisoglu', em: 'Local tools, desktop apps, and PCB software', chips: ['PCB Art Studio', 'FileForge', 'Repodock'], visual: { kind: 'home' } },
+  '/about/': { eyebrow: 'About', title: 'Umut Alisoglu', em: 'Software, tools, and hardware', subtitle: 'Building local-first web tools, Windows developer utilities, and image-to-Gerber hardware pipelines.', chips: ['Local-first', 'Web, desktop, PCB', 'GitHub: UmutAlisoglu'], visual: { kind: 'monogram' } },
+  '/projects/': { eyebrow: 'Selected builds and lab', title: 'Projects', em: 'Shipped tools and experiments', subtitle: 'PCB Art Studio, FileForge, Repodock, NFC Card Builder, Skate Scape, and browser experiments.', chips: ['PCB Art Studio', 'FileForge', 'Repodock'], visual: { kind: 'stack' } },
   '/projects/fileforge/': { eyebrow: 'Project · Browser & Windows', title: 'FileForge', em: 'The local file toolkit.', subtitle: 'Free image, PDF, document and video tools in the browser, plus a Windows app for larger jobs.', chips: ['Runs on your device', 'Windows 0.3.1', 'Free'], visual: { kind: 'image', src: 'assets/screenshots/fileforge.jpg', frame: 'browser', position: 'top' } },
   '/projects/repodock/': { eyebrow: 'Project · Windows app', title: 'Repodock', em: 'Your local project launcher.', subtitle: 'Download GitHub projects, review run commands, start and stop processes and read their logs.', chips: ['Windows x64', 'Version 0.3.0', 'Free'], visual: { kind: 'image', src: 'assets/repodock-dashboard.png', frame: 'browser', position: 'left top', zoom: 175 } },
   '/projects/pcb-art-studio/': { eyebrow: 'Browser tool · Image to Gerber', title: 'PCB Art Studio', em: 'Your picture, on a real board.', subtitle: 'Map tones to copper, gold, solder mask and silkscreen, preview the board and download Gerber files.', chips: ['Runs in your browser', 'Gerber ZIP', 'Free'], visual: { kind: 'image', src: 'assets/screenshots/pcb-art-studio.jpg', frame: 'board' } },
@@ -37,7 +37,7 @@ export function socialCard(path) {
   const card = pages[path];
   if (!card) return null;
   const slug = path === '/' ? 'home' : path.slice(1, -1).replaceAll('/', '-');
-  const plain = `${card.title}${card.title.endsWith('.') ? '' : ' —'} ${card.em}`;
+  const plain = `${card.title}${card.title.endsWith('.') ? '' : ':'} ${card.em}`;
   return { ...card, slug, file: `assets/og/${slug}.png`, url: `https://alisoglu.com/assets/og/${slug}.png`, alt: `${plain} Preview card from alisoglu.com.` };
 }
 

@@ -18,18 +18,26 @@ export const sitePaths = [
 export const retiredPaths = ['/tools/product-kit/'];
 
 function header(path) {
-  const navigation = [['/', 'Home'], ['/about/', 'About'], ['/projects/', 'Projects'], ['/projects/pcb-art-studio/', 'PCB Studio'], ['/tools/', 'Tools'], ['/downloads/', 'Downloads']];
-  // PCB Studio has its own nav item, so Projects is not also marked current on its pages.
-  const isCurrent = href => href === '/' ? path === '/' : href === '/projects/' ? path.startsWith(href) && !path.startsWith('/projects/pcb-art-studio/') : path.startsWith(href);
-  const finder = '<button type="button" class="tool-switcher-trigger" data-open-tools hidden aria-haspopup="dialog" title="Find a tool (Ctrl or Command + K)"><span aria-hidden="true">⌕</span> Find a tool <kbd aria-hidden="true">Ctrl K</kbd></button>';
+  const navigation = [['/', 'Home'], ['/projects/', 'Projects'], ['/tools/', 'Tools'], ['/about/', 'About']];
+  const isCurrent = href => href === '/' ? path === '/' : path.startsWith(href);
+  const inTools = path.startsWith('/tools/');
+  const finder = inTools
+    ? '<button type="button" class="tool-switcher-trigger" data-open-tools hidden aria-haspopup="dialog" title="Find a tool (Ctrl or Command + K)">Find a tool <kbd aria-hidden="true">Ctrl K</kbd></button>'
+    : '';
   return `<a class="skip-link" href="#main">Skip to content</a>
 <div class="site-header-band"><header class="site-header wrap hub-header">
-  <a class="wordmark" href="/"><span class="monogram" aria-hidden="true">u.</span><span>umut alisoglu<span class="wordmark-dot">.</span><small>software &amp; projects</small></span></a>
+  <a class="wordmark" href="/"><img class="brand-mark" src="/assets/monogram.svg" width="26" height="26" alt="" decoding="async"><span>umut alisoglu</span></a>
   <button class="site-menu-toggle" type="button" aria-expanded="false" aria-controls="site-navigation" hidden><span>Menu</span><span class="menu-lines" aria-hidden="true"></span></button>
-  <nav id="site-navigation" aria-label="Main navigation">${navigation.map(([href, label]) => `<a href="${href}"${isCurrent(href) ? ` aria-current="${path === href ? 'page' : 'true'}"` : ''}>${label}</a>`).join('')}${finder}<a href="/contact/" class="nav-contact"${path === '/contact/' ? ' aria-current="page"' : ''}>Say hello <span aria-hidden="true">↗</span></a></nav>
+  <nav id="site-navigation" aria-label="Main navigation">${navigation.map(([href, label]) => `<a href="${href}"${isCurrent(href) ? ` aria-current="${path === href ? 'page' : 'true'}"` : ''}>${label}</a>`).join('')}${finder}<a href="/contact/" class="nav-contact"${path === '/contact/' ? ' aria-current="page"' : ''}>Contact</a></nav>
 </header></div>`;
 }
-const footer = `<footer class="site-footer wrap new-footer"><a class="footer-brand" href="/">umut alisoglu<span>.</span><small>Thanks for stopping by.</small></a><div><a href="/about/">About me</a><a href="/contact/">Contact & feedback</a><a href="/tools/workspace/">FileForge workspace</a><a href="/downloads/">Downloads</a><a href="/projects/#experiments">Other projects</a><a href="/idea-machine/">Idea generator</a><button type="button" data-open-offline class="footer-offline">Offline tools</button><a href="/privacy/">Privacy</a><a href="/THIRD_PARTY_NOTICES.md">Credits</a></div><p class="footer-note"><span>© 2026 Umut Alisoglu</span><a href="https://github.com/UmutAlisoglu/umutalisoglu.github.io">This site on GitHub ↗</a></p></footer>`;
+function footer(path) {
+  const inTools = path.startsWith('/tools/');
+  const shortcut = inTools
+    ? ''
+    : '<button type="button" data-open-tools class="footer-shortcut" hidden>Find a tool <kbd aria-hidden="true">Ctrl K</kbd></button>';
+  return `<footer class="site-footer wrap new-footer"><a class="footer-brand" href="/"><span class="footer-brand-row"><img class="brand-mark brand-mark-sm" src="/assets/monogram.svg" width="20" height="20" alt="" decoding="async"><span>umut alisoglu</span></span></a><div><a href="/projects/">Projects</a><a href="/tools/">Tools</a><a href="/downloads/">Downloads</a><a href="/idea-machine/">Idea machine</a><a href="/about/">About</a><a href="/contact/">Contact</a><button type="button" data-open-offline class="footer-offline">Offline tools</button><a href="/privacy/">Privacy</a><a href="/THIRD_PARTY_NOTICES.md">Credits</a></div><p class="footer-note"><span>© 2026 Umut Alisoglu</span><span class="footer-note-links">${shortcut}<a href="https://github.com/UmutAlisoglu">GitHub</a><a href="https://github.com/UmutAlisoglu/umutalisoglu.github.io">Source</a></span></p></footer>`;
+}
 
 // Vite expands these fragments into ordinary HTML, before bundling scripts and styles.
 // Visitors receive the complete page; shared navigation needs no JavaScript.
@@ -41,7 +49,7 @@ export function siteTemplates() {
       handler(html, context) {
         const path = context.path.replace(/index\.html$/, '');
         if (path === '/tools/office-engine/') return html;
-        let result = html.replace('<site-header></site-header>', header(path)).replace('<site-footer></site-footer>', footer)
+        let result = html.replace('<site-header></site-header>', header(path)).replace('<site-footer></site-footer>', footer(path))
           .replace('</head>', '<link rel="stylesheet" href="/src/site/personal.css"><link rel="stylesheet" href="/src/fileforge/documents.css"><link rel="describedby" type="text/markdown" href="/llms.txt"><link rel="manifest" href="/manifest.webmanifest"><script type="module" src="/src/site/offline.js"></script><script type="module" src="/src/site/tool-switcher.js"></script></head>')
           .replace('<fileforge-launcher></fileforge-launcher>', readFileSync(new URL('./launcher-template.html', import.meta.url), 'utf8'))
           .replace('<fileforge-workbench></fileforge-workbench>', readFileSync(new URL('./workspace-template.html', import.meta.url), 'utf8'))
@@ -71,7 +79,15 @@ export function siteTemplates() {
           if (facts) result = result.replace(/(<div class="page-intro">[\s\S]*?<\/h1>\s*<p>)[\s\S]*?(<\/p>)/, (_, start, end) => start + facts[0] + ' ' + facts[1] + end);
           result = result.replace(/(<div class="page-intro">[\s\S]*?<\/div>)/, `$1${renderToolUsage(currentTool)}`);
         }
-        result = result.replace(/<meta name="theme-color" content="[^"]*">/, '<meta name="theme-color" content="#fbfcfe">');
+        const isLightApp = path.startsWith('/tools/') || path.startsWith('/projects/pcb-art-studio/');
+        if (!isLightApp) {
+          result = result.replace(/<body([^>]*)>/, (match, attrs) =>
+            /class="/.test(attrs)
+              ? `<body${attrs.replace(/class="([^"]*)"/, 'class="$1 studio-dark"')}>`
+              : `<body class="studio-dark"${attrs}>`
+          );
+        }
+        result = result.replace(/<meta name="theme-color" content="[^"]*">/, `<meta name="theme-color" content="${isLightApp ? '#f8f9fb' : '#0b0c0f'}">`);
         // Every public page gets its own link preview card (scripts/render-og-images.mjs).
         const card = socialCard(path);
         if (card) {
