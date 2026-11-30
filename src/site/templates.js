@@ -79,7 +79,8 @@ export function siteTemplates() {
           if (facts) result = result.replace(/(<div class="page-intro">[\s\S]*?<\/h1>\s*<p>)[\s\S]*?(<\/p>)/, (_, start, end) => start + facts[0] + ' ' + facts[1] + end);
           result = result.replace(/(<div class="page-intro">[\s\S]*?<\/div>)/, `$1${renderToolUsage(currentTool)}`);
         }
-        const isLightApp = path.startsWith('/tools/') || path.startsWith('/projects/pcb-art-studio/');
+        const isPortfolio = path === '/';
+        const isLightApp = isPortfolio || path.startsWith('/tools/') || path.startsWith('/projects/pcb-art-studio/');
         if (!isLightApp) {
           result = result.replace(/<body([^>]*)>/, (match, attrs) =>
             /class="/.test(attrs)
@@ -87,7 +88,7 @@ export function siteTemplates() {
               : `<body class="studio-dark"${attrs}>`
           );
         }
-        result = result.replace(/<meta name="theme-color" content="[^"]*">/, `<meta name="theme-color" content="${isLightApp ? '#f8f9fb' : '#0b0c0f'}">`);
+        result = result.replace(/<meta name="theme-color" content="[^"]*">/, `<meta name="theme-color" content="${isPortfolio ? '#f6f5f0' : isLightApp ? '#f8f9fb' : '#0b0c0f'}">`);
         // Every public page gets its own link preview card (scripts/render-og-images.mjs).
         const card = socialCard(path);
         if (card) {
@@ -100,6 +101,10 @@ export function siteTemplates() {
           if (value) result = result.replace('</head>', `<meta name="twitter:${name}" content="${value}"></head>`);
         }
         const metadata = { title: result.match(/<title>([\s\S]*?)<\/title>/)?.[1], description: result.match(/<meta name="description" content="([^"]*)"/)?.[1] };
+        if (isPortfolio) {
+          result = result.replace(/<link rel="stylesheet" href="\/src\/(?:site\/personal|fileforge\/documents)\.css">/g, '');
+          return result.replace('</head>', discoveryTags(path, { ...metadata, image: card?.url, html: result }) + '</head>');
+        }
         return result.replace('</head>', `<link rel="stylesheet" href="/src/site/premium.css"><link rel="stylesheet" href="/src/site/polish.css"><link rel="stylesheet" href="/src/site/redesign.css"><script type="module" src="/src/site/redesign.js"></script>${path.startsWith('/projects/') ? reviewStyles : ''}<script type="module" src="/src/site/experience.js"></script>${discoveryTags(path, { ...metadata, image: card?.url, html: result })}</head>`);
       },
     },
