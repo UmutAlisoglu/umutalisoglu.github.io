@@ -3,63 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Umut Alisoglu, software and hardware builds</title>
-  <meta name="description" content="Hi, I’m Umut Alisoglu. I build browser PCB tools, local file utilities, a Windows repo runner, and browser experiments.">
-  <meta name="theme-color" content="#f6f5f0">
+  <title>Copper Sketchbook · Umut Alisoglu</title>
+  <meta name="description" content="Draw copper artwork, download the Gerber files, and explore hardware and software projects by Umut Alisoglu.">
+  <meta name="theme-color" content="#eff0e9">
   <link rel="canonical" href="https://alisoglu.com/">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Umut Alisoglu, software and hardware builds">
-  <meta property="og:description" content="Browser PCB tools, local file utilities, a Windows repo runner, and browser experiments by Umut Alisoglu.">
+  <meta property="og:title" content="Copper Sketchbook · Umut Alisoglu">
+  <meta property="og:description" content="Draw copper artwork, download the Gerber files, and explore hardware and software projects by Umut Alisoglu.">
   <meta property="og:url" content="https://alisoglu.com/">
   <meta property="og:image" content="https://alisoglu.com/assets/social-card.png">
   <link rel="icon" href="/assets/monogram.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/portfolio.css">
+
 </head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-<div class="sheet">
-<header><a class="identity" href="#main" aria-label="Umut Alisoglu, home"><span class="mark" aria-hidden="true">u.</span> Umut Alisoglu</a><nav aria-label="Main"><a href="#work">Work</a><a href="/about/">About</a><a href="#contact">Contact</a></nav></header>
-<main id="main">
-<section class="intro" aria-labelledby="name">
-  <div class="intro-copy"><p class="label"><i></i> Software &amp; hardware</p><h1 id="name">Umut <br>Alisoglu<span>.</span></h1>
-  <p class="lead">I build tools that run on your own machine, and circuit boards you can hold in your hand.</p>
-  <a class="button" href="#work">Explore my builds</a></div>
-  <figure class="specimen"><div class="stage">
-    <span class="measure" aria-hidden="true">85 × 55 mm</span>
-    <div class="board"><img src="/assets/screenshots/pcb-art-studio.webp" alt="Front of my blue PCB business card with exposed edge contacts" width="960" height="621" fetchpriority="high"><img src="/assets/screenshots/nfc-card.jpg" alt="Back of my PCB card with a six-turn NFC antenna" width="1400" height="906" hidden></div>
-  </div><figcaption><div><span class="caption-label">Board study</span><strong><a href="/projects/pcb-art-studio/nfc-card/">NFC business card</a></strong></div><button hidden id="flip" type="button" aria-pressed="false">Flip board</button></figcaption></figure>
-</section>
-<section id="work" aria-labelledby="builds"><div class="section-head"><h2 id="builds">Selected builds</h2><a href="/projects/">All projects</a></div>
-<div class="gallery">
-<article class="project art">
-  <a class="media" href="/projects/pcb-art-studio/" aria-label="Open studio"><img src="/assets/screenshots/pcb-sunrise-board.webp" alt="A mountain illustration rendered in gold and blue on a circuit board" loading="lazy"></a>
-  <p class="label">Browser / Hardware</p><h3><a href="/projects/pcb-art-studio/">PCB Art Studio</a></h3><p class="description">Turn a drawing into copper traces and export the files a circuit board manufacturer needs.</p><a class="action" href="/projects/pcb-art-studio/">Open studio</a>
-</article>
-<article class="project files">
-  <a class="media" href="/tools/workspace/" aria-label="Open workspace"><img src="/assets/screenshots/fileforge.webp" alt="FileForge workspace with a PDF open" loading="lazy"></a>
-  <p class="label">Browser / Windows</p><h3><a href="/tools/workspace/">FileForge</a></h3><p class="description">Edit PDFs, extract text and process images while your files stay on your device.</p><a class="action" href="/tools/workspace/">Open workspace</a>
-</article>
-<article class="project repos">
-  <a class="media" href="/projects/repodock/" aria-label="Explore Repodock"><img src="/assets/repodock-dashboard.webp" alt="Repodock dashboard with local projects and run controls" loading="lazy"></a>
-  <p class="label">Windows</p><h3><a href="/projects/repodock/">Repodock</a></h3><p class="description">Bring local repositories into one dashboard to launch projects and see what’s running.</p><a class="action" href="/projects/repodock/">Explore Repodock</a>
-</article>
-<article class="project game">
-  <a class="media" href="/skate-scape/" aria-label="Play in browser"><img src="/assets/screenshots/skate-scape.webp" alt="A skateboarder in the Lumbridge Castle courtyard" loading="lazy"></a>
-  <p class="label">Browser / Game</p><h3><a href="/skate-scape/">Skate Scape</a></h3><p class="description">Skate through Lumbridge Castle, grind its ledges and string together tricks in this unofficial 3D sandbox.</p><a class="action" href="/skate-scape/">Play in browser</a>
-</article>
-</div></section>
-</main>
-<footer id="contact"><div><p class="label"><i></i> Contact</p><h2>Get in touch.</h2><a class="email" href="mailto:umut@alisoglu.com">umut@alisoglu.com</a></div><div class="footlinks"><a href="https://github.com/UmutAlisoglu">GitHub</a><a href="/about/">About me</a><a href="/privacy/">Privacy</a><a href="/THIRD_PARTY_NOTICES.md">Credits</a></div></footer>
-</div>
-<script type="module">
-const flip = document.querySelector('#flip');
-const faces = document.querySelectorAll('.board img');
-flip.hidden = false;
-flip.addEventListener('click', () => {
-  const showBack = flip.getAttribute('aria-pressed') === 'false';
-  faces[0].hidden = showBack;
-  faces[1].hidden = !showBack;
-  flip.setAttribute('aria-pressed', String(showBack));
-});
-</script>
+<body id="top"><a class="skip" href="#work">Skip to project index</a><div class="page"><header><a class="brand" href="#top"><b aria-hidden="true">u.</b> Umut Alisoglu</a><nav aria-label="Primary"><a href="#work">Projects</a><a href="/about/">About</a><a href="mailto:umut@alisoglu.com">Email</a></nav></header>
+<main><section class="feature"><div class="story"><div class="kicker">Inside PCB Art Studio</div><h1>Draw with<br><em>copper.</em></h1><p>I built PCB Art Studio to turn artwork into circuit boards. Try a sketch on this sample board. Draw a pattern, then download the Gerber ZIP for this 84 × 51 mm board.</p><a href="/projects/pcb-art-studio/">Open PCB Art Studio</a></div>
+<div class="workbench"><div class="panel"><div class="plate-label"><span>Copper sketchbook</span><span>84 × 51 mm</span></div><canvas id="board" width="840" height="510" tabindex="0" role="application" aria-label="Circuit-board drawing grid" aria-describedby="hint">A copper mountain at sunrise on a blue board.</canvas><div class="toolrow"><label><span class="sr">Drawing preset</span><select id="preset"><option>Mountain</option><option>Wave</option><option>Blank</option></select></label><button id="undo" disabled>Undo</button><button id="save">Download Gerber ZIP</button></div></div><p class="hint" id="hint">Drag to draw. Start on a filled pixel to erase. With a keyboard, use the arrow keys to move and Space to toggle a pixel.</p><p aria-live="polite" class="hint" id="status"></p></div></section>
+<section id="work"><div class="index-head"><h2>Project index</h2><a href="/projects/">Full collection</a></div>
+<a class="row" href="/projects/pcb-art-studio/"><strong>PCB Art Studio</strong><span>Turn artwork into a board you can order.</span><span class="type">Hardware</span></a>
+<a class="row" href="/tools/workspace/"><strong>FileForge</strong><span>Edit PDFs and process images on your own device.</span><span class="type">Local tools</span></a>
+<a class="row" href="/projects/repodock/"><strong>Repodock</strong><span>Launch local repositories from one Windows dashboard.</span><span class="type">Desktop</span></a>
+<a class="row" href="/skate-scape/"><strong>Skate Scape</strong><span>Skate the ledges of Lumbridge Castle in your browser.</span><span class="type">Game</span></a>
+</section></main><footer><strong>Umut Alisoglu</strong><nav aria-label="Contact"><a href="https://github.com/UmutAlisoglu">GitHub</a><a href="mailto:umut@alisoglu.com">umut@alisoglu.com</a></nav></footer></div>
+<script type="module" src="/src/pcb-art/sketchbook.js"></script>
 </body></html>
