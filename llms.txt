@@ -40,7 +40,7 @@ Umut is currently building a PCB AIO Tool and preparing a first test board from 
 - [PDF organizer](https://alisoglu.com/tools/pdf-organizer/index.md): Preview, rotate and reorder pages.
 - [Merge PDFs](https://alisoglu.com/tools/merge-pdf/index.md): Combine documents.
 - [Split PDF](https://alisoglu.com/tools/split-pdf/index.md): Export selected pages.
-- [Compress PDF](https://alisoglu.com/tools/compress-pdf/index.md): Recompress supported JPEG images, keeping selectable text.
+- [Compress PDF](https://alisoglu.com/tools/compress-pdf/index.md): Recompress supported JPEG images and compact vector drawings (CAD/PCB exports), keeping selectable text.
 - [PDF to images](https://alisoglu.com/tools/pdf-to-images/index.md): PDF pages as PNG or JPEG.
 - [Remove background](https://alisoglu.com/tools/remove-background/index.md): On-device background removal and mask editing.
 - [Screenshot studio](https://alisoglu.com/tools/screenshot-studio/index.md): Frame screenshots with backgrounds and captions.

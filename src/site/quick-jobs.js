@@ -18,7 +18,7 @@ export function resolveQuickJob(id, files) {
   if (id === 'attachment') {
     if (imageTypes.includes(extension)) steps = [{ tool: 'image', preset: 'attachment-image', label: 'Resize & convert', hint: 'Email-ready JPG, up to 1600 px wide. Adjust the settings and check the output size before sending.' }];
     else if (['heic', 'heif'].includes(extension)) steps = [{ tool: 'heic', label: 'Convert HEIC to JPG', hint: 'Convert your iPhone photo, then make it ready to attach.' }, { tool: 'image', preset: 'attachment-image', label: 'Resize & convert', hint: 'Email-ready JPG, up to 1600 px wide. Compare the size before downloading.' }];
-    else if (extension === 'pdf') steps = [{ tool: 'compress', label: 'Compress PDF', hint: 'Reduce supported JPEG images while keeping selectable text. Some PDFs are already optimized; check the actual result.' }];
+    else if (extension === 'pdf') steps = [{ tool: 'compress', label: 'Compress PDF', hint: 'Shrink supported JPEG images and vector drawings while keeping selectable text. Some PDFs are already optimized; check the actual result.' }];
     else if (videoTypes.includes(extension)) steps = [{ tool: 'video', preset: 'attachment-video', label: 'Compress video', hint: 'Start with a 10 MB target at up to 720p. The local video engine loads only when you start compression.' }];
   } else if (imageTypes.includes(extension)) {
     steps = id === 'product' ? [
