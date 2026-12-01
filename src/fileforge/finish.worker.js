@@ -1,4 +1,5 @@
-import { PDFDocument, PDFName, PDFRawStream, PDFNumber, PDFDict } from 'pdf-lib';
+import { PDFDocument, PDFName, PDFRawStream, PDFNumber, PDFDict, PDFArray, PDFRef } from 'pdf-lib';
+import { minifyContent, deflate, inflate } from './pdf-streams.js';
 import { pageSelection } from './advanced-shared.js';
 import { stripMetadata, jpegOrientation } from './metadata.js';
 
@@ -44,6 +45,47 @@ async function split(file, options) {
   for (const page of await output.copyPages(source, pages.map(n => n - 1))) output.addPage(page);
   return { blob: new Blob([await output.save()], { type: 'application/pdf' }), extension: 'pdf', detail: `${pages.length} selected pages in a separate PDF · original kept unchanged. Bookmarks and interactive features may not be retained.` };
 }
+const filterOf = dict => {
+  const filter = dict.get(name('Filter'));
+  if (!filter) return 'none';
+  if (filter instanceof PDFArray) return filter.size() === 1 ? String(filter.get(0)) : 'chain';
+  return String(filter);
+};
+// Page drawings, fonts and other data streams: compress uncompressed ones,
+// shorten page drawing commands (numbers and whitespace) and keep each change
+// only when it is actually smaller. Images other than plain JPEGs are only
+// recompressed losslessly, never resampled.
+async function compactStreams(doc) {
+  const content = new Set();
+  const addContent = value => {
+    if (value instanceof PDFRef) content.add(String(value));
+    else if (value instanceof PDFArray) for (let k = 0; k < value.size(); k++) addContent(value.get(k));
+  };
+  for (const page of doc.getPages()) addContent(page.node.get(name('Contents')));
+  const entries = [...doc.context.enumerateIndirectObjects()];
+  for (const [ref, object] of entries) if (object instanceof PDFRawStream && String(object.dict.get(name('Subtype'))) === '/Form') content.add(String(ref));
+  let compacted = 0, seen = 0;
+  for (const [ref, object] of entries) {
+    if (!(object instanceof PDFRawStream) || object.contents.length < 256) continue;
+    const d = object.dict, type = String(d.get(name('Type'))), filter = filterOf(d);
+    if (['/XRef', '/ObjStm', '/Metadata'].includes(type) || (filter !== 'none' && filter !== '/FlateDecode')) continue;
+    if (d.has(name('DecodeParms')) && (filter === 'none' || d.get(name('Filter')) instanceof PDFArray)) continue;
+    if (++seen % 200 === 0) report(`Compacting drawings and data… ${seen} streams checked`);
+    try {
+      let data = filter === 'none' ? object.contents : await inflate(object.contents);
+      // Predictor parameters describe the decoded bytes, so those stay untouched.
+      if (content.has(String(ref)) && !d.has(name('DecodeParms'))) data = minifyContent(data) || data;
+      const packed = await deflate(data);
+      if (packed.length >= object.contents.length) continue;
+      const replacement = new PDFDict(new Map(), doc.context);
+      for (const [key, value] of d.entries()) replacement.set(key, value);
+      replacement.set(name('Filter'), name('FlateDecode'));
+      replacement.set(name('Length'), PDFNumber.of(packed.length));
+      doc.context.assign(ref, PDFRawStream.of(replacement, packed)); compacted++;
+    } catch { /* unreadable stream: keep it as it is */ }
+  }
+  return compacted;
+}
 async function compress(file, options) {
   const doc = await loadPDF(file); let changed = 0, skipped = 0, processed = 0;
   const quality = Number(options.quality), edge = Number(options.edge);
@@ -83,9 +125,11 @@ async function compress(file, options) {
       } finally { canvas.width = canvas.height = 1; }
     } catch { skipped++; } finally { bitmap?.close(); }
   }
+  const streams = await compactStreams(doc);
+  report('Writing the compressed PDF…');
   const bytes = await doc.save({ useObjectStreams: true });
   const smaller = bytes.length < file.size;
-  return { suffix: smaller ? 'compressed' : 'original', blob: smaller ? new Blob([bytes], { type: 'application/pdf' }) : file, extension: 'pdf', detail: smaller ? `${Math.round((1-bytes.length/file.size)*100)}% smaller · ${changed} JPEG images optimized${skipped ? ` · ${skipped} unsupported images kept` : ''}. Selectable text retained. Review image quality before sharing.` : 'No smaller result with these settings. Download contains the original PDF. Text-only PDFs and already optimized or unsupported images may barely shrink.' };
+  return { suffix: smaller ? 'compressed' : 'original', blob: smaller ? new Blob([bytes], { type: 'application/pdf' }) : file, extension: 'pdf', detail: smaller ? [`${Math.round((1-bytes.length/file.size)*100)}% smaller`, changed && `${changed} JPEG images optimized`, streams && `${streams} drawing and data streams compacted`, skipped && `${skipped} other images kept`].filter(Boolean).join(' · ') + '. Selectable text retained. Review the result before sharing.' : 'This PDF is already compact. Its images and drawings could not be made smaller, so the download contains the original PDF.' };
 }
 self.onmessage = async ({ data: { kind, file, options } }) => {
   try {
