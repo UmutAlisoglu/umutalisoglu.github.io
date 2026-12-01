@@ -24,7 +24,7 @@ async function selectFiles(files) {
   clear();
   try {
     if (files.length !== 1) throw new Error('Choose one file at a time.');
-    const file = files[0], limit = ['compress','split'].includes(kind) ? 25e6 : 20e6;
+    const file = files[0], limit = { compress: 200e6, split: 25e6 }[kind] || 20e6;
     if (!extensions.includes(file.name.split('.').pop().toLowerCase())) throw new Error(`Choose ${extensions.map(ext => ext.toUpperCase()).join(' or ')}.`);
     if (!file.size || file.size > limit) throw new Error(`Choose a non-empty file up to ${limit/1e6} MB.`);
     selected = file; $('#finish-filename').textContent = `${file.name} · ${formatBytes(file.size)}`; $('#finish-clear').hidden = false;
@@ -62,7 +62,9 @@ run.addEventListener('click', () => {
     publishToolResult({ blob: data.blob, name, detail: data.detail });
   };
   worker.onerror = () => { if (worker !== current) return; stop(); report('The local engine could not finish. Try a smaller file or another browser.', true); };
-  timeout = setTimeout(() => { if (worker !== current) return; stop(); report('This job exceeded two minutes. Try a smaller file.', true); }, 120000);
+  // Large PDFs (up to 200 MB) need more time than the other quick finishes.
+  const minutes = kind === 'compress' && selected.size > 25e6 ? 10 : 2;
+  timeout = setTimeout(() => { if (worker !== current) return; stop(); report(`This job exceeded ${minutes} minutes. Try a smaller file.`, true); }, minutes * 60000);
   worker.postMessage({ kind, file: selected, options }); busy();
 });
 configureToolBridge({ selectFiles, clear, busy: () => Boolean(worker) });

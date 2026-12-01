@@ -6,7 +6,7 @@ export const toolUsage = {
   'pdf-text': ['One unlocked PDF up to 25 MB; select up to 100 pages.', 'Reads existing selectable text, without OCR. Columns and tables may read in a different order. Scanned pages need Extract text.', false],
   data: ['One UTF-8 CSV or JSON up to 2 MB; 10,000 rows and 100 columns.', 'CSV uses a header row and comma separators. JSON must be an array of flat row objects. CSV values stay strings. Formula-like text protection is on by default.', false],
   heic: ['HEIC or HEIF · one photo up to 20 MB / 24 megapixels.', 'First image only. No HDR, depth data or Live Photo video; unsupported variants may need a JPG export from Photos.', false],
-  compress: ['One unlocked PDF up to 25 MB / 200 pages.', 'Recompresses ordinary RGB JPEG images only. Text-only PDFs may barely shrink. No forms or signatures.', false],
+  compress: ['One unlocked PDF up to 200 MB / 200 pages.', 'Recompresses ordinary RGB JPEG images only. Text-only PDFs may barely shrink. No forms or signatures.', false],
   split: ['One unlocked PDF up to 25 MB / 200 pages.', 'Page numbers and ranges into one PDF per export. No forms, signatures or bookmark splitting.', false],
   metadata: ['JPG or PNG · one file up to 20 MB.', 'Removes location, camera and descriptive tags, preserving pixels, colour profiles and orientation. Does not hide faces or visible text.', false],
   image: ['JPG, PNG, WebP, GIF or BMP · up to 50 images · 20 MB each / 100 MB total.', 'Animated images use the first frame; no TIFF input.', true],
