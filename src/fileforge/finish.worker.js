@@ -63,7 +63,7 @@ async function compress(file, options) {
     if (jpegOrientation(object.contents) !== 1) { skipped++; continue; }
     if (String(d.get(name('Filter'))) !== '/DCTDecode' || color !== '/DeviceRGB' || String(d.get(name('BitsPerComponent'))) !== '8' || ['SMask','Mask','Decode','DecodeParms','ImageMask','Alternates'].some(key => d.has(name(key))) || masks.has(String(ref)) || !(w instanceof PDFNumber) || !(h instanceof PDFNumber) || w.asNumber()*h.asNumber() > 24e6) { skipped++; continue; }
     totalPixels += w.asNumber()*h.asNumber();
-    if (++processed > 100 || totalPixels > 120e6) { skipped++; continue; }
+    if (++processed > 400 || totalPixels > 600e6) { skipped++; continue; }
     report(`Optimizing JPEG image ${processed}…`);
     let bitmap;
     try {
@@ -89,7 +89,7 @@ async function compress(file, options) {
 }
 self.onmessage = async ({ data: { kind, file, options } }) => {
   try {
-    if (!file?.size || file.size > (['split','compress'].includes(kind) ? 25e6 : 20e6)) fail('This file is empty or exceeds the tool’s size limit.');
+    if (!file?.size || file.size > ({ compress: 200e6, split: 25e6 }[kind] || 20e6)) fail('This file is empty or exceeds the tool’s size limit.');
     let result;
     if (kind === 'heic') result = await convertHEIC(file, options);
     else if (kind === 'split') result = await split(file, options);

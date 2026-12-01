@@ -31,7 +31,7 @@ export function resolveQuickJob(id, files) {
     ];
   }
   if (!steps || !compatibleTools(files).some(tool => tool.id === steps[0].tool)) {
-    throw new Error(`${definition.title}: ${definition.accepts.toLowerCase()}. Images up to 20 MB; PDFs up to 25 MB; videos up to 100 MB. Other types can use the full toolbox.`);
+    throw new Error(`${definition.title}: ${definition.accepts.toLowerCase()}. Images up to 20 MB; PDFs up to 200 MB; videos up to 100 MB. Other types can use the full toolbox.`);
   }
   return { ...definition, steps, index: 0 };
 }

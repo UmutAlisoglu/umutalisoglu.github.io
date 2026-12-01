@@ -8,7 +8,7 @@ const inputs = {
   'pdf-text': { extensions: ['pdf'], count: 1, each: 25e6 },
   data: { extensions: ['csv', 'json'], count: 1, each: 2e6 },
   heic: { extensions: ['heic', 'heif'], count: 1, each: 20e6 },
-  compress: { extensions: ['pdf'], count: 1, each: 25e6 },
+  compress: { extensions: ['pdf'], count: 1, each: 200e6 },
   split: { extensions: ['pdf'], count: 1, each: 25e6 },
   edit: { extensions: ['pdf'], count: 1, each: 25e6 },
   metadata: { extensions: ['jpg', 'jpeg', 'png'], count: 1, each: 20e6 },

@@ -7,7 +7,7 @@ test('attachment job routes by actual supported extension and retains practical 
   for (const [name, ids] of [['PHOTO.PNG', ['image']], ['iphone.heic', ['heic', 'image']], ['pages.pdf', ['compress']], ['clip.MOV', ['video']]]) {
     assert.deepEqual(resolveQuickJob('attachment', [file(name)]).steps.map(step => step.tool), ids);
   }
-  assert.throws(() => resolveQuickJob('attachment', [file('x.pdf', 25e6 + 1)]), /25 MB/);
+  assert.throws(() => resolveQuickJob('attachment', [file('x.pdf', 200e6 + 1)]), /200 MB/);
   assert.throws(() => resolveQuickJob('attachment', [file('x.docx')]), /full toolbox/);
 });
 test('product and document jobs require a single supported image and resolve independent sessions', () => {
