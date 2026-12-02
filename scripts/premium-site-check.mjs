@@ -61,7 +61,7 @@ try {
   const graph = await page.locator('script[type="application/ld+json"]').evaluate(node => JSON.parse(node.textContent)['@graph']);
   assert.equal(graph.find(node => node['@type'] === 'WebSite').alternateName[0], 'Alisoglu');
   assert.match(await page.title(), /^Umut Alisoglu/);
-  assert.match(await page.locator('meta[name=description]').getAttribute('content'), /Hi, I’m Umut/);
+  assert.match(await page.locator('meta[name=description]').getAttribute('content'), /Personal site of Umut Alisoglu/);
   assert.equal((await context.request.get(base + '/assets/favicon-96.png')).status(), 200);
   assert.equal((await context.request.get(base + '/assets/apple-touch-icon.png')).status(), 200);
   console.log('PASS clean title, description, identity schema and raster favicons.');
