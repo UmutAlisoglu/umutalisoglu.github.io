@@ -6,10 +6,10 @@
   <text x="1136" y="76" text-anchor="end" font-family="Arial,sans-serif" font-size="17" fill="#616168">alisoglu.com</text>
   <text x="600" y="195" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" letter-spacing="2" fill="#616168">SOFTWARE &amp; PERSONAL PROJECTS</text>
   <text x="600" y="315" text-anchor="middle" font-family="Arial,sans-serif" font-size="95" letter-spacing="-4" fill="#1d1d1f">Umut <tspan font-family="Georgia,serif" font-style="italic" fill="#304fd8">Alisoglu.</tspan></text>
-  <text x="600" y="382" text-anchor="middle" font-family="Arial,sans-serif" font-size="28" fill="#616168">I make tools for everyday work.</text>
+  <text x="600" y="382" text-anchor="middle" font-family="Arial,sans-serif" font-size="28" fill="#616168">File tools, Windows apps and circuit boards.</text>
   <g font-family="Arial,sans-serif" font-size="19" fill="#1d1d1f">
     <rect x="196" y="460" width="240" height="64" rx="24" fill="#e9edf9"/><text x="316" y="499" text-anchor="middle">FileForge</text>
     <rect x="456" y="460" width="240" height="64" rx="24" fill="#e9efef"/><text x="576" y="499" text-anchor="middle">Repodock</text>
-    <rect x="716" y="460" width="288" height="64" rx="24" fill="#fff"/><circle cx="749" cy="492" r="4" fill="#304fd8"/><text x="768" y="499">PCB AIO · in progress</text>
+    <rect x="716" y="460" width="288" height="64" rx="24" fill="#fff"/><circle cx="749" cy="492" r="4" fill="#304fd8"/><text x="768" y="499">PCB Art Studio</text>
   </g>
 </svg>
