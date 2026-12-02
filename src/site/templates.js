@@ -8,6 +8,7 @@ const reviewStyles = '<link rel="stylesheet" href="/src/site/product-review.css"
 
 import { toolPages, advancedTools, documentTools, allToolPages, renderToolDirectory } from './tool-catalog.js';
 import { toolUsage, feedbackLink } from './tool-usage.js';
+import { tools as fileforgeTools } from '../fileforge/tool-config.js';
 export { toolPages } from './tool-catalog.js';
 
 export const sitePaths = [
@@ -16,6 +17,9 @@ export const sitePaths = [
   '/games/', '/downloads/', '/privacy/', '/contact/', '/idea-machine/', '/about/',
 ];
 export const retiredPaths = ['/tools/product-kit/'];
+
+// Browsers that support it fetch a page when the pointer rests on its link, so the next click opens at once.
+const speculationRules = `<script type="speculationrules">${JSON.stringify({ prefetch: [{ where: { and: [{ href_matches: '/*' }, { not: { href_matches: ['/tools/office-engine/*', '/*.md', '/*.txt', '/*.zip', '/*\\?*'] } }] }, eagerness: 'moderate' }] })}</script>`;
 
 function header(path) {
   // The wordmark links home, so the bar only lists the three places people look for.
@@ -60,7 +64,7 @@ export function siteTemplates() {
       handler(html, context) {
         const path = context.path.replace(/index\.html$/, '');
         if (path === '/tools/office-engine/') return html;
-        let result = html.replace('<site-header></site-header>', header(path)).replace('<site-footer></site-footer>', footer(path))
+        let result = html.replace(/<head>/, '<head><script>document.documentElement.classList.add(\'js\')</script>').replace('<site-header></site-header>', header(path)).replace('<site-footer></site-footer>', footer(path))
           .replace('</head>', '<link rel="stylesheet" href="/src/site/personal.css"><link rel="stylesheet" href="/src/fileforge/documents.css"><link rel="describedby" type="text/markdown" href="/llms.txt"><link rel="manifest" href="/manifest.webmanifest"><script type="module" src="/src/site/offline.js"></script><script type="module" src="/src/site/tool-switcher.js"></script></head>')
           .replace('<fileforge-launcher></fileforge-launcher>', readFileSync(new URL('./launcher-template.html', import.meta.url), 'utf8'))
           .replace('<fileforge-workbench></fileforge-workbench>', readFileSync(new URL('./workspace-template.html', import.meta.url), 'utf8'))
@@ -83,6 +87,17 @@ export function siteTemplates() {
             const links = allToolPages.map(tool => `<a href="/tools/${tool.slug}/"${tool.id === dedicated ? ' aria-current="page"' : ''}><span class="tool-symbol" aria-hidden="true">${tool.symbol}</span><span>${tool.name}<small>${tool.short}</small></span></a>`).join('');
             workspace = workspace.replace(/<div class="tool-tabs"[\s\S]*?<\/div>/, `<div class="tool-nav" aria-label="More FileForge tools">${links}</div>`)
               .replace('role="tabpanel" aria-labelledby="tab-image"', 'aria-labelledby="tool-title"');
+          }
+          // Ship the hint and button label the script would set, so the panel does not jump on load.
+          const config = fileforgeTools[dedicated] || fileforgeTools.image;
+          workspace = workspace.replace('<p id="tool-hint" class="tool-hint"></p>', `<p id="tool-hint" class="tool-hint">${config.hint}</p>`)
+            .replace('<span id="submit-label">Convert image</span>', `<span id="submit-label">${config.action}</span>`);
+          if (dedicated && dedicated !== 'image') {
+            workspace = workspace.replace(/<div([^>]*) data-options="([a-z]+)"([^>]*)>/g, (tag, before, option, after) => {
+              const attrs = `${before} data-options="${option}"${after}`.replace(/\s+hidden(?=\s|$)/, '');
+              return option === dedicated ? `<div${attrs}>` : `<div${attrs} hidden>`;
+            });
+            if (dedicated === 'video') workspace = workspace.replace('<p id="video-note" class="inline-note" hidden>', '<p id="video-note" class="inline-note">');
           }
           if (!dedicated) workspace = workspace.replace('<div class="desktop-tip">', `<section class="additional-tool-list"><p>More FileForge tools</p>${[...advancedTools, ...documentTools].map(tool => `<a href="/tools/${tool.slug}/">${tool.name} ↗</a>`).join('')}</section><div class="desktop-tip">`);
           result = result.replace('<fileforge-workspace></fileforge-workspace>', workspace);
@@ -124,7 +139,7 @@ export function siteTemplates() {
           if (value) result = result.replace('</head>', `<meta name="twitter:${name}" content="${value}"></head>`);
         }
         const metadata = { title: result.match(/<title>([\s\S]*?)<\/title>/)?.[1], description: result.match(/<meta name="description" content="([^"]*)"/)?.[1] };
-        return result.replace('</head>', `<link rel="stylesheet" href="/src/site/premium.css"><link rel="stylesheet" href="/src/site/polish.css"><link rel="stylesheet" href="/src/site/redesign.css"><script type="module" src="/src/site/redesign.js"></script>${path.startsWith('/projects/') ? reviewStyles : ''}<script type="module" src="/src/site/experience.js"></script>${discoveryTags(path, { ...metadata, image: card?.url, html: result })}</head>`);
+        return result.replace('</head>', `<link rel="stylesheet" href="/src/site/premium.css"><link rel="stylesheet" href="/src/site/polish.css"><link rel="stylesheet" href="/src/site/redesign.css"><script type="module" src="/src/site/redesign.js"></script>${path.startsWith('/projects/') ? reviewStyles : ''}<script type="module" src="/src/site/experience.js"></script>${speculationRules}${discoveryTags(path, { ...metadata, image: card?.url, html: result })}</head>`);
       },
     },
   };

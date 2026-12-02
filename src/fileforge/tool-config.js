@@ -1,0 +1,8 @@
+// Plain data shared by the browser app and the build templates (so the page ships with the right hint).
+export const tools = {
+  image: { title: 'Make your images fit.', action: 'Convert images', accept: '.jpg,.jpeg,.png,.webp,.gif,.bmp', extensions: ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp'], limit: 20_000_000, count: 50, total: 100_000_000, hint: 'Up to 50 JPG, PNG, WebP, GIF or BMP images · 20 MB each, 100 MB total. Animated images use the first frame. Add more files to your batch at any time.' },
+  organize: { title: 'Every page in its place.', action: 'Load pages', accept: '.pdf', extensions: ['pdf'], limit: 25_000_000, count: 20, total: 75_000_000, hint: 'Preview, reorder, rotate and select pages from one or more unlocked PDFs. Up to 200 pages · 25 MB per file, 75 MB total. Your original files stay unchanged.' },
+  spreadsheet: { title: 'Tables, ready to share.', action: 'Create PDF', accept: '.xlsx,.csv', extensions: ['xlsx', 'csv'], limit: 10_000_000, count: 1, hint: 'XLSX or UTF-8 CSV · up to 10 MB. Exports visible sheet data as tables; charts, merged cells and print layout are not preserved.' },
+  merge: { title: 'One tidy document.', action: 'Merge PDFs', accept: '.pdf', extensions: ['pdf'], limit: 25_000_000, count: 20, total: 75_000_000, hint: '2–20 unlocked PDFs · 25 MB each, 75 MB total. The list below sets the page order. For individual pages, use PDF organizer.' },
+  video: { title: 'Less size. Still your video.', action: 'Compress video', accept: '.mp4,.mov,.mkv,.webm,.avi,.m4v', extensions: ['mp4', 'mov', 'mkv', 'webm', 'avi', 'm4v'], limit: 100_000_000, count: 1, hint: 'MP4, MOV, MKV, WebM, AVI or M4V · up to 100 MB. Browser compression can be slow; use FileForge for Windows for bigger files.' },
+};
