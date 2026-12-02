@@ -32,13 +32,14 @@ try {
       assert.equal(await page.locator('h1').count(), 1, path);
       const title = await page.title(); assert.ok(!titles.has(title), title); titles.add(title);
       assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), `https://alisoglu.com${path}`);
-      assert.equal(await page.locator('header nav [aria-current]').count(), ['/privacy/', '/idea-machine/', '/games/', '/downloads/'].includes(path) ? 0 : 1, path);
+      assert.equal(await page.locator('header nav [aria-current]').count(), ['/', '/privacy/', '/idea-machine/', '/games/', '/downloads/'].includes(path) ? 0 : 1, path);
       assert.equal(await page.locator('footer a[href="/privacy/"]').count(), 1);
       const duplicates = await page.evaluate(() => { const ids = [...document.querySelectorAll('[id]')].map(node => node.id); return ids.filter((id, index) => ids.indexOf(id) !== index); });
       assert.deepEqual(duplicates, [], path);
       if (toolPages.some(tool => path === `/tools/${tool.slug}/`) || advancedTools.some(tool => path === `/tools/${tool.slug}/`)) {
-        const facts = page.locator('.tool-input-facts'); assert.equal(await facts.count(), 1, path);
-        assert.match(await page.locator('.page-intro').innerText(), /MB/); assert.match(await facts.locator('a[href^="mailto:"]').getAttribute('href'), /subject=FileForge/);
+        const feedback = page.locator('.limit-note a[href^="mailto:"]'); assert.equal(await feedback.count(), 1, path);
+        assert.match(await page.locator('.page-intro').innerText(), /MB/); assert.match(await feedback.getAttribute('href'), /subject=FileForge/);
+        assert.equal(await page.locator('.more-tools + .privacy-strip').count(), 1, `${path} lists related tools after the guide`);
       }
       for (const href of await page.locator('a[href]').evaluateAll(nodes => nodes.map(node => node.href))) {
         const url = new URL(href); if (url.origin === new URL(base).origin) links.add(url.pathname + url.hash);
@@ -153,7 +154,7 @@ try {
   });
   await check('feedback stays local, escapes text, routes drafts correctly and clears stale previews', async () => {
     await page.goto(base + '/contact/');
-    assert.equal(await page.locator('a[href="mailto:umut@alisoglu.com"]').count(), 1);
+    assert.equal(await page.locator('main a[href="mailto:umut@alisoglu.com"]').count(), 1);
     await page.locator('#feedback-title-input').fill('A test & an idea'); await page.locator('#feedback-details').fill('<script>alert("test")</script>\nSteps: open a tool.');
     for (const [project, repo] of [['website', 'umutalisoglu.github.io'], ['fileforge', 'fileforge'], ['repodock', 'repodock'], ['skate-scape', 'skate-scape']]) {
       await page.locator('#feedback-project').selectOption(project);
@@ -174,13 +175,14 @@ try {
     assert.match(await page.locator('#feedback-details').evaluate(node => node.validationMessage), /too long/);
   });
   await check('homepage shortcuts and the idea machine work', async () => {
-    await page.goto(base); assert.equal(await page.locator('#quick-tools').count(), 0);
-    assert.equal(await page.locator('.premium-project').count(), 3);
-    await page.getByRole('link', { name: 'Explore my work' }).click(); assert.equal(new URL(page.url()).hash, '#projects');
-    await page.goto(base + '/tools/'); assert.equal(await page.locator('.sample-jobs strong').count(), 3);
+    await page.goto(base); assert.equal(await page.locator('header nav a[href="/tools/"]').count(), 1);
+    assert.equal(await page.locator('.start-card').count(), 3);
+    assert.equal(await page.locator('#work .row').count(), 4);
+    for (const href of await page.locator('#work .row').evaluateAll(rows => rows.map(row => new URL(row.href).pathname))) assert.match(href, /^\/projects\//);
+    await page.getByRole('link', { name: 'All projects →' }).click(); assert.equal(new URL(page.url()).pathname, '/projects/');
     assert.equal(await page.locator('header a[href="/games/"]').count(), 0);
     await page.goto(base); assert.equal(await page.locator('#prompt-form').count(), 0);
-    await page.locator('footer a[href="/idea-machine/"]').click(); await page.locator('#surprise-button').click(); assert.equal(await page.locator('#prompt-result').isVisible(), true);
+    await page.goto(base + '/idea-machine/'); await page.locator('#surprise-button').click(); assert.equal(await page.locator('#prompt-result').isVisible(), true);
   });
   await check('all pages fit desktop, tablet and narrow phones', async () => {
     for (const width of [1440, 768, 390, 320]) {
@@ -210,7 +212,7 @@ try {
     assert.equal(await staticPage.locator('.project-directory-grid article').count(), 3);
     assert.equal(await staticPage.locator('#experiments .project-row').count(), 2);
     assert.equal(await staticPage.getByRole('link', { name: 'Try the browser tools' }).isVisible(), true);
-    await staticPage.goto(base + '/contact/'); assert.equal(await staticPage.locator('#feedback-form').isVisible(), false); assert.equal(await staticPage.locator('a[href="mailto:umut@alisoglu.com"]').isVisible(), true); await staticContext.close();
+    await staticPage.goto(base + '/contact/'); assert.equal(await staticPage.locator('#feedback-form').isVisible(), false); assert.equal(await staticPage.locator('main a[href="mailto:umut@alisoglu.com"]').isVisible(), true); await staticContext.close();
   });
   assert.deepEqual(errors, [], 'No browser errors'); assert.deepEqual(outbound, [], 'No uploads or external runtime requests');
   console.log('PASS privacy: all runtime requests are same-site GETs; no issues submitted');
