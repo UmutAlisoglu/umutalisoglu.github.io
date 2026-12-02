@@ -150,7 +150,7 @@ function chooseTool(tool, focus = false) {
   if (active || !tools[tool]) return;
   currentTool = tool; selected = []; input.value = ''; clearOutput(); clearSourcePreview(); resetPages();
   input.accept = tools[tool].accept; input.multiple = tools[tool].count > 1;
-  $('#tool-title').textContent = tools[tool].title; $('#tool-hint').textContent = tools[tool].hint;
+  if (!dedicatedTool) $('#tool-title').textContent = tools[tool].title; $('#tool-hint').textContent = tools[tool].hint;
   $('#tool-panel').setAttribute('aria-labelledby', dedicatedTool ? 'tool-title' : `tab-${tool}`);
   document.querySelectorAll('[data-tool]').forEach(button => { const chosen = button.dataset.tool === tool; button.setAttribute('aria-selected', String(chosen)); button.tabIndex = chosen ? 0 : -1; if (chosen && focus) button.focus(); });
   document.querySelectorAll('[data-options]').forEach(panel => { panel.hidden = panel.dataset.options !== tool; });

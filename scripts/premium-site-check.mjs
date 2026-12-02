@@ -51,14 +51,10 @@ try {
   await page.locator('#site-navigation').waitFor({ state: 'visible' });
   assert.equal(await page.locator('#site-navigation').isVisible(), true);
   await page.goto(base);
-  await page.getByRole('link', { name: 'Explore my work' }).click();
-  await page.waitForFunction(() => {
-    const heading = document.querySelector('#projects-title').getBoundingClientRect();
-    return heading.top >= document.querySelector('.site-header-band').getBoundingClientRect().bottom && heading.bottom < innerHeight;
-  });
-  assert.ok(await page.locator('#projects-title').evaluate(node => node.getBoundingClientRect().top >= document.querySelector('.site-header-band').getBoundingClientRect().bottom));
+  await page.locator('#work').scrollIntoViewIfNeeded();
+  assert.equal(await page.locator('#work .row').count(), 4);
   assert.equal(await page.locator('.site-header-band').evaluate(node => getComputedStyle(node).position), 'sticky');
-  console.log('PASS navigation, viewport changes, project anchor and sticky header.');
+  console.log('PASS navigation, viewport changes, project index and sticky header.');
 
   await page.goto(base);
   assert.doesNotMatch(await page.content(), /AI took over|Account of Umut/i);
@@ -73,7 +69,7 @@ try {
   const reduced = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 390, height: 844 } });
   const reducedPage = await reduced.newPage();
   await reducedPage.goto(base);
-  await reducedPage.locator('.premium-project').last().scrollIntoViewIfNeeded();
+  await reducedPage.locator('#work .row').last().scrollIntoViewIfNeeded();
   assert.equal(await reducedPage.evaluate(() => document.getAnimations().filter(animation => animation.playState === 'running').length), 0);
   assert.equal(await reducedPage.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior), 'auto');
   await reduced.close();
@@ -81,7 +77,7 @@ try {
   const staticPage = await staticContext.newPage();
   await staticPage.goto(base);
   assert.equal(await staticPage.locator('#site-navigation').getByRole('link', { name: 'Tools', exact: true }).isVisible(), true);
-  assert.equal(await staticPage.locator('#intro-title').isVisible(), true);
+  assert.equal(await staticPage.locator('#home-title').isVisible(), true);
   assert.equal(await staticPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await staticContext.close();
   console.log('PASS reduced motion and complete navigation without JavaScript.');

@@ -1253,3 +1253,35 @@ progress { accent-color: var(--accent); height: 6px; border-radius: 4px; }
   .pcb-card-3d, .pcb-bench.is-flipped .pcb-card-3d { transition: none !important; }
   .pcb-face img { transition: none !important; }
 }
+
+/* Grouped footer: Projects / Tools / Site, same on every page. */
+.grouped-footer { display: block !important; }
+.grouped-footer > .footer-top { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 32px; font-size: inherit !important; align-items: start; }
+.grouped-footer .footer-brand { display: flex; flex-direction: column; gap: 8px; text-decoration: none; }
+.grouped-footer .footer-brand small { display: block; max-width: 22em; font-size: 13px !important; font-weight: 400 !important; line-height: 1.5; color: var(--muted) !important; margin: 0 !important; }
+.grouped-footer .footer-groups { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; font-size: inherit !important; }
+.grouped-footer .footer-group { display: block !important; min-width: 0; }
+.grouped-footer .footer-group p { margin: 0 0 10px; padding: 0 !important; font-size: 13px; font-weight: 600; color: var(--ink); }
+.grouped-footer .footer-group ul { list-style: none; margin: 0; padding: 0; display: grid !important; gap: 2px; }
+.grouped-footer .footer-group li { display: block; }
+.grouped-footer .footer-group a,
+.grouped-footer .footer-group .footer-offline { display: inline-flex; align-items: center; min-height: 30px; padding: 0; border: 0; background: none; font: 400 14px/1.4 var(--sans); color: var(--muted); cursor: pointer; text-decoration: none; }
+.grouped-footer .footer-group a:hover,
+.grouped-footer .footer-group .footer-offline:hover,
+.grouped-footer .footer-group a[aria-current] { color: var(--ink); }
+.grouped-footer .footer-note { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin: 28px 0 0 !important; padding-top: 18px !important; font-size: 13px !important; border-top: 1px solid var(--line) !important; }
+@media (max-width: 760px) {
+  .grouped-footer > .footer-top { grid-template-columns: 1fr; gap: 24px; }
+}
+@media (max-width: 460px) {
+  .grouped-footer .footer-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grouped-footer .footer-group a, .grouped-footer .footer-group .footer-offline { min-height: 40px; }
+}
+
+/* Tool pages: related tools sit after the guide and FAQ. */
+.dedicated-tool .more-tools { margin-top: 56px; }
+.dedicated-tool .more-tools > aside { border-top: 1px solid var(--line); padding-top: 24px; }
+.dedicated-tool .more-tools + .privacy-strip { margin-top: 40px; }
+.limit-note p { color: var(--secondary) !important; }
+.limit-note .note-pin { color: var(--accent) !important; }
+.grouped-footer .footer-brand, .grouped-footer .footer-brand small { align-items: flex-start !important; text-align: left !important; justify-content: flex-start !important; }

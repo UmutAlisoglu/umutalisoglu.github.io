@@ -3,27 +3,49 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Copper Sketchbook · Umut Alisoglu</title>
-  <meta name="description" content="Draw copper artwork, download the Gerber files, and explore hardware and software projects by Umut Alisoglu.">
+  <title>Umut Alisoglu · Software, tools and hardware</title>
+  <meta name="description" content="Hi, I’m Umut. I build PCB Art Studio, free FileForge file tools that keep files on your device, Repodock and Skate Scape. Draw copper art and download the Gerber files.">
   <meta name="theme-color" content="#eff0e9">
   <link rel="canonical" href="https://alisoglu.com/">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Copper Sketchbook · Umut Alisoglu">
-  <meta property="og:description" content="Draw copper artwork, download the Gerber files, and explore hardware and software projects by Umut Alisoglu.">
+  <meta property="og:title" content="Umut Alisoglu · Software, tools and hardware">
+  <meta property="og:description" content="Hi, I’m Umut. I build PCB Art Studio, free FileForge file tools that keep files on your device, Repodock and Skate Scape. Draw copper art and download the Gerber files.">
   <meta property="og:url" content="https://alisoglu.com/">
   <meta property="og:image" content="https://alisoglu.com/assets/social-card.png">
   <link rel="icon" href="/assets/monogram.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/hub.css">
+  <link rel="stylesheet" href="/site.css">
   <link rel="stylesheet" href="/portfolio.css">
 
 </head>
-<body id="top"><a class="skip" href="#work">Skip to project index</a><div class="page"><header><a class="brand" href="#top"><b aria-hidden="true">u.</b> Umut Alisoglu</a><nav aria-label="Primary"><a href="#work">Projects</a><a href="/about/">About</a><a href="mailto:umut@alisoglu.com">Email</a></nav></header>
-<main><section class="feature"><div class="story"><div class="kicker">Inside PCB Art Studio</div><h1>Draw with<br><em>copper.</em></h1><p>I built PCB Art Studio to turn artwork into circuit boards. Try a sketch on this sample board. Draw a pattern, then download the Gerber ZIP for this 84 × 51 mm board.</p><a href="/projects/pcb-art-studio/">Open PCB Art Studio</a></div>
-<div class="workbench"><div class="panel"><div class="plate-label"><span>Copper sketchbook</span><span>84 × 51 mm</span></div><canvas id="board" width="840" height="510" tabindex="0" role="application" aria-label="Circuit-board drawing grid" aria-describedby="hint">A copper mountain at sunrise on a blue board.</canvas><div class="toolrow"><label><span class="sr">Drawing preset</span><select id="preset"><option>Mountain</option><option>Wave</option><option>Blank</option></select></label><button id="undo" disabled>Undo</button><button id="save">Download Gerber ZIP</button></div></div><p class="hint" id="hint">Drag to draw. Start on a filled pixel to erase. With a keyboard, use the arrow keys to move and Space to toggle a pixel.</p><p aria-live="polite" class="hint" id="status"></p></div></section>
-<section id="work"><div class="index-head"><h2>Project index</h2><a href="/projects/">Full collection</a></div>
-<a class="row" href="/projects/pcb-art-studio/"><strong>PCB Art Studio</strong><span>Turn artwork into a board you can order.</span><span class="type">Hardware</span></a>
-<a class="row" href="/tools/workspace/"><strong>FileForge</strong><span>Edit PDFs and process images on your own device.</span><span class="type">Local tools</span></a>
-<a class="row" href="/projects/repodock/"><strong>Repodock</strong><span>Launch local repositories from one Windows dashboard.</span><span class="type">Desktop</span></a>
-<a class="row" href="/skate-scape/"><strong>Skate Scape</strong><span>Skate the ledges of Lumbridge Castle in your browser.</span><span class="type">Game</span></a>
-</section></main><footer><strong>Umut Alisoglu</strong><nav aria-label="Contact"><a href="https://github.com/UmutAlisoglu">GitHub</a><a href="mailto:umut@alisoglu.com">umut@alisoglu.com</a></nav></footer></div>
-<script type="module" src="/src/pcb-art/sketchbook.js"></script>
-</body></html>
+<body class="home-page">
+  <site-header></site-header>
+  <main id="main" class="wrap home-main">
+    <section class="feature" aria-labelledby="home-title">
+      <div class="story">
+        <p class="kicker">Umut Alisoglu · software, tools and hardware</p>
+        <h1 id="home-title">Draw with <em>copper.</em></h1>
+        <p>I build local-first tools, Windows apps and circuit boards. Try the sample board from PCB Art Studio: draw a pattern, then download the Gerber ZIP for this 84 × 51 mm board.</p>
+        <div class="story-actions"><a class="button primary" href="/projects/pcb-art-studio/">Open PCB Art Studio</a><a class="button" href="/projects/">See all projects</a></div>
+      </div>
+      <div class="workbench"><div class="panel"><div class="plate-label"><span>Copper sketchbook</span><span>84 × 51 mm</span></div><canvas id="board" width="840" height="510" tabindex="0" role="application" aria-label="Circuit-board drawing grid" aria-describedby="hint">A copper mountain at sunrise on a blue board.</canvas><div class="toolrow"><label><span class="sr">Drawing preset</span><select id="preset"><option>Mountain</option><option>Wave</option><option>Blank</option></select></label><button id="undo" type="button" disabled>Undo</button><button id="save" type="button">Download Gerber ZIP</button></div></div><p class="hint" id="hint">Drag to draw. Start on a filled pixel to erase. With a keyboard, use the arrow keys to move and Space to toggle a pixel.</p><p aria-live="polite" class="hint" id="status"></p></div>
+    </section>
+
+    <section class="start-here" aria-labelledby="start-title">
+      <h2 id="start-title" class="sr">Where to start</h2>
+      <a class="start-card" href="/tools/"><strong>Free file tools</strong><span>24 tools for PDFs, images, Office files and video. Files stay on your device.</span><em>Browse tools →</em></a>
+      <a class="start-card" href="/projects/"><strong>Projects</strong><span>PCB Art Studio, FileForge, Repodock and Skate Scape, with demos and source.</span><em>See projects →</em></a>
+      <a class="start-card" href="/downloads/"><strong>Desktop apps</strong><span>Windows builds of FileForge and Repodock from GitHub Releases.</span><em>Get downloads →</em></a>
+    </section>
+
+    <section id="work" aria-labelledby="work-title"><div class="index-head"><h2 id="work-title">Selected work</h2><a href="/projects/">All projects →</a></div>
+      <a class="row" href="/projects/pcb-art-studio/"><strong>PCB Art Studio</strong><span>Turn artwork into a board you can order.</span><span class="type">Hardware</span></a>
+      <a class="row" href="/projects/fileforge/"><strong>FileForge</strong><span>Edit PDFs and process images on your own device.</span><span class="type">Local tools</span></a>
+      <a class="row" href="/projects/repodock/"><strong>Repodock</strong><span>Launch local repositories from one Windows dashboard.</span><span class="type">Desktop</span></a>
+      <a class="row" href="/projects/skate-scape/"><strong>Skate Scape</strong><span>A 3D skateboarding sandbox you play in the browser.</span><span class="type">Game</span></a>
+    </section>
+  </main>
+  <site-footer></site-footer>
+  <script type="module" src="/src/pcb-art/sketchbook.js"></script>
+</body>
+</html>
