@@ -3,7 +3,7 @@ import { fabricationProfiles, finishIds, legacyMounting, MOUNTING_DEFAULTS, MOUN
 // A small, versioned JSON header followed by the two lossless PNGs.
 // The header stores lengths so readers can validate and slice without unpacking an archive.
 const magic = new TextEncoder().encode('PCBART\n');
-const version = 2;
+const version = 3;
 const prefixSize = magic.length + 4;
 const maxHeaderSize = 1024 * 1024;
 const maxPngSize = 36 * 1024 * 1024;
@@ -75,6 +75,25 @@ function textState(value) {
   };
 }
 
+const strokeTools = ['brush', 'line', 'box', 'erase'];
+const maxStrokes = 5000, maxStrokePoints = 20000;
+function point(value, section) {
+  if (!Array.isArray(value) || value.length !== 2) throw invalid(section);
+  return [number(value[0], -50, 350, section), number(value[1], -50, 350, section)];
+}
+function strokeState(value) {
+  const stroke = object(value, 'drawing'), section = 'drawing';
+  const tool = choice(stroke.tool, strokeTools, section);
+  if (!Array.isArray(stroke.points) || !stroke.points.length || stroke.points.length > maxStrokePoints) throw invalid(section);
+  if ((tool === 'line' || tool === 'box') && stroke.points.length > 2) throw invalid(section);
+  return {
+    tool,
+    finish: tool === 'erase' ? null : choice(stroke.finish, finishIds, section),
+    size: number(stroke.size, 0.1, 10, section),
+    points: stroke.points.map(item => point(item, section)),
+  };
+}
+
 function sideState(value) {
   const side = object(value, 'side settings'), section = 'side settings';
   if (!Array.isArray(side.texts) || !Array.isArray(side.finishes)) throw invalid(section);
@@ -95,7 +114,14 @@ function sideState(value) {
     autoLevels: flag(side.autoLevels, section),
     finishes: side.finishes.map(finish => choice(finish, finishIds, 'tone finishes')),
     texts: side.texts.map(textState),
+    // Drawings arrived with project version 3; older files have none.
+    strokes: side.strokes === undefined ? [] : strokeList(side.strokes),
   };
+}
+
+function strokeList(value) {
+  if (!Array.isArray(value) || value.length > maxStrokes) throw invalid('drawing');
+  return value.map(strokeState);
 }
 
 function projectState(value, fileVersion) {
@@ -124,7 +150,7 @@ export async function writeProject(state, { front = null, back = null }) {
   const project = projectState(state, version);
   await Promise.all([verifyPng(front), verifyPng(back)]);
   const header = encoder.encode(JSON.stringify({ version, project, imageBytes: [front?.size ?? 0, back?.size ?? 0] }));
-  if (header.length > maxHeaderSize) throw new Error('This board has too much text to save as a project.');
+  if (header.length > maxHeaderSize) throw new Error('This board has too much text or drawing to save as a project.');
   const prefix = new Uint8Array(prefixSize);
   prefix.set(magic);
   new DataView(prefix.buffer).setUint32(magic.length, header.length, true);
@@ -147,7 +173,7 @@ export async function readProject(file) {
   } catch {
     throw invalid('file header');
   }
-  if (header.version !== 1 && header.version !== version) throw new Error('This project was saved in a different project format version.');
+  if (![1, 2, version].includes(header.version)) throw new Error('This project was saved in a different project format version.');
   if (!Array.isArray(header.imageBytes) || header.imageBytes.length !== 2 ||
       header.imageBytes.some(size => !Number.isInteger(size) || size < 0 || size > maxPngSize)) throw invalid('artwork size');
   const [frontSize, backSize] = header.imageBytes;

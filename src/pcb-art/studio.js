@@ -73,7 +73,19 @@ const sideIds = ['front', 'back'];
 const sideLabels = { front: 'Front', back: 'Back' };
 // Per-side settings that live in the form while that side is being edited.
 const sideFields = ['fit', 'zoom', 'offsetX', 'offsetY', 'levels', 'brightness', 'contrast', 'invert', 'dither', 'cleanup'];
-const hasArt = side => !!side.source || side.texts.some(item => item.value.trim());
+const hasArt = side => !!side.source || side.strokes.some(stroke => stroke.tool !== 'erase') || side.texts.some(item => item.value.trim());
+// Drawing: strokes are kept as vectors in millimetres from the top-left of the side as seen,
+// like text, so they stay sharp in the preview and are rasterised at the export detail.
+const drawTools = { brush: 'Brush', line: 'Line', box: 'Box', erase: 'Eraser' };
+const paintFinishes = { silk: 'Print', gold: 'Metal', maskCopper: 'Copper under mask', bare: 'Bare board', maskSubstrate: 'Plain mask' };
+const BRUSH_MIN = 0.2, BRUSH_MAX = 8, HISTORY_LIMIT = 100;
+const roundMm = value => Math.round(value * 100) / 100;
+/** Short description of what is on a side, for the side tabs and the status line. */
+function sideSummary(side) {
+  const words = side.texts.filter(item => item.value.trim()).length, drawn = side.strokes.some(stroke => stroke.tool !== 'erase');
+  const parts = [side.source && (side.template ? 'Template' : `${side.levels} tones`), drawn && 'drawing', words && `${words} text${words > 1 ? 's' : ''}`].filter(Boolean);
+  return parts.join(' · ') || 'Plain';
+}
 let textId = 0;
 const newText = (extra = {}) => ({ id: ++textId, value: 'Your text', size: 4, finish: 'silk', font: 'sans', shape: 'straight', align: 'center', x: 50, y: 50, ...extra });
 const ZOOM_MIN = 0.2, ZOOM_MAX = 6, OFFSET_LIMIT = 300;
@@ -98,11 +110,14 @@ function start(root) {
   let preflight = null;
   const work = document.createElement('canvas'), workContext = work.getContext('2d', { willReadFrequently: true });
   let version = 0;
-  const makeSide = (source, name, extra = {}) => ({ source, name, version: ++version, fit: 'cover', zoom: 1, offsetX: 0, offsetY: 0, levels: 4, brightness: 0, contrast: 0, invert: false, dither: false, cleanup: true, autoLevels: true, finishes: [...defaultLevelFinishes[4]], texts: [], ...extra });
+  const makeSide = (source, name, extra = {}) => ({ source, name, version: ++version, fit: 'cover', zoom: 1, offsetX: 0, offsetY: 0, levels: 4, brightness: 0, contrast: 0, invert: false, dither: false, cleanup: true, autoLevels: true, finishes: [...defaultLevelFinishes[4]], texts: [], strokes: [], drawVersion: 0, undo: [], redo: [], ...extra });
   const sampleSides = () => ({ front: makeSide(sampleArtwork(), 'Sample business card', { sample: true }), back: makeSide(sampleBack(), 'Sample back side', { sample: true }) });
   let sides = sampleSides(), editing = 'front', show = 'front', mode = 'preview';
   const results = { front: null, back: null };
   let geometryNow = null, timer = 0, cropView = null, cropFrame = 0, detailTouched = false;
+  const brush = { tool: 'brush', paint: 'silk', size: 0.8 };
+  let liveStroke = null, liveSnapshot = null, liveFrame = 0;
+  const drawToolsPanel = $('[data-draw-tools]'), brushCursor = $('.pcb-brush-cursor'), paintList = $('[data-paints]');
   const stageHint = $('.pcb-stage-hint');
 
   const radio = (name, value, className, content, label) => {
@@ -130,6 +145,11 @@ function start(root) {
     const strip = textSpan(''); strip.className = 'pcb-style-strip'; strip.dataset.look = id;
     styleList.append(radio('look', id, 'pcb-style', [strip, textSpan(look.label, 'strong'), textSpan(look.hint, 'small')], look.label));
   }
+  for (const [id, label] of Object.entries(paintFinishes)) {
+    const dot = textSpan(''); dot.className = 'pcb-paint-dot'; dot.dataset.finish = id;
+    paintList.append(radio('paint', id, 'pcb-paint', [dot, textSpan(label)], `Paint with ${label.toLowerCase()}`));
+  }
+  form.paint.value = brush.paint;
   form.zoom.min = ZOOM_MIN; form.zoom.max = ZOOM_MAX;
   for (const name of ['offsetX', 'offsetY']) { form[name].min = -OFFSET_LIMIT; form[name].max = OFFSET_LIMIT; }
   applyPreset('card');
@@ -202,7 +222,8 @@ function start(root) {
     updateOutputs();
     $('.pcb-drop-name').textContent = side.name;
     $('[data-drop-title]').textContent = side.source && !side.sample ? 'Replace the image' : 'Choose or drop your image';
-    $('[data-side-label]').textContent = sideLabels[editing].toLowerCase();
+    for (const label of root.querySelectorAll('[data-side-label]')) label.textContent = sideLabels[editing].toLowerCase();
+    updateDrawState();
     $('#pcb-plain').hidden = !hasArt(side);
     for (const control of root.querySelectorAll('[data-mode-switch="crop"], .pcb-crop-tools [data-crop]')) control.disabled = !side.source;
     for (const tab of root.querySelectorAll('[data-side]')) {
@@ -230,9 +251,7 @@ function start(root) {
   }
   function updateSummaries() {
     for (const id of sideIds) {
-      const side = sides[id];
-      const words = side.texts.filter(item => item.value.trim()).length;
-      $(`[data-side-summary="${id}"]`).textContent = side.source ? `${side.template ? 'Template' : `${side.levels} tones`}${words ? ` · ${words} text${words > 1 ? 's' : ''}` : ''}` : words ? `${words} text${words > 1 ? 's' : ''}` : 'Plain';
+      $(`[data-side-summary="${id}"]`).textContent = sideSummary(sides[id]);
     }
   }
   function renderLevels() {
@@ -253,6 +272,7 @@ function start(root) {
   }
   function paintChips() {
     const { mask, surface } = settings();
+    for (const dot of paintList.querySelectorAll('.pcb-paint-dot')) dot.style.background = `rgb(${finishColor(dot.dataset.finish, mask, surface).join(',')})`;
     for (const chip of levelList.querySelectorAll('.pcb-level-chip')) chip.style.background = `rgb(${finishColor(chip.dataset.finish, mask, surface).join(',')})`;
     for (const strip of styleList.querySelectorAll('.pcb-style-strip')) {
       const colors = looks[strip.dataset.look].finishes.map(name => `rgb(${finishColor(name, mask, surface).join(',')})`);
@@ -406,13 +426,13 @@ function start(root) {
   function computeSide(id, geometry, shared) {
     const side = sides[id], pixel = pixelFor(side, shared), texts = side.texts.filter(item => item.value.trim());
     const hasArtwork = hasArt(side);
-    const key = JSON.stringify([geometry, pixel, shared.limits, side.version, side.source ? sideFields.map(name => side[name]) : 0, side.source ? [side.finishes, side.autoLevels] : 0, texts]);
+    const key = JSON.stringify([geometry, pixel, shared.limits, side.version, side.drawVersion, side.source ? sideFields.map(name => side[name]) : 0, side.source ? [side.finishes, side.autoLevels] : 0, texts]);
     if (results[id]?.key === key) return;
     // One grid of tone levels plus the text on top, at a given pixel size.
     const grid = (size, cleanupPixel, trackChanges = false) => {
       const fab = side.source ? rasterize(side, geometry, size, cleanupPixel) : { gw: Math.ceil(geometry.width / size), gh: Math.ceil(geometry.height / size) };
       const levels = fab.levels || new Uint8Array(fab.gw * fab.gh);
-      const overrides = textLayer(texts, geometry, size, fab.gw, fab.gh);
+      const overrides = artLayer(side.strokes, texts, geometry, size, fab.gw, fab.gh);
       return buildLayers(levels, fab.gw, fab.gh, side.source ? side.finishes : ['maskSubstrate'], geometry, size, { overrides, limits: shared.limits, trackChanges });
     };
     const layers = grid(pixel, pixel, hasArtwork);
@@ -505,6 +525,12 @@ function start(root) {
       ctx.fillText(`${length} mm`, 0, y + 13 * dpr);
     }
     const sideText = ids.length > 1 ? 'front and back' : `${show} side`;
+    if (mode === 'draw') {
+      if (liveStroke) { snapshotCanvas(); paintLive(); }
+      moveCursor();
+      canvas.setAttribute('aria-label', `Drawing on the ${sideText} of the board. Draw with a mouse, pen or finger. Undo with Control Z.`);
+      return;
+    }
     canvas.setAttribute('aria-label', `${exact ? 'Gerber artwork' : 'Preview'} of the ${sideText} of a ${geometry.shape === 'circle' ? `${w} mm round` : `${w} by ${h} mm`} board with ${mask.label.toLowerCase()} solder mask`);
   }
 
@@ -725,6 +751,137 @@ function start(root) {
     side.offsetY = clamp(side.offsetY + dyFraction * 100, -OFFSET_LIMIT, OFFSET_LIMIT);
   }
 
+  // ---- Drawing ----
+  /** Replaces the strokes of a side and remembers the old ones for undo. */
+  function setStrokes(side, strokes) {
+    side.undo.push(side.strokes);
+    if (side.undo.length > HISTORY_LIMIT) side.undo.shift();
+    side.redo = [];
+    side.strokes = strokes;
+    strokesChanged(side);
+  }
+  function strokesChanged(side) {
+    side.drawVersion = ++version;
+    updateDrawState(); updateSummaries(); schedule();
+  }
+  function stepHistory(back) {
+    const side = current(), from = back ? side.undo : side.redo, to = back ? side.redo : side.undo;
+    if (!from.length) return;
+    to.push(side.strokes); side.strokes = from.pop();
+    strokesChanged(side);
+    status.textContent = back ? 'Undone.' : 'Redone.';
+  }
+  function updateDrawState() {
+    const side = current(), drawn = side.strokes.length;
+    const button = name => drawToolsPanel.querySelector(`[data-draw="${name}"]`);
+    button('undo').disabled = !side.undo.length;
+    button('redo').disabled = !side.redo.length;
+    button('clear').disabled = !drawn;
+    for (const tool of drawToolsPanel.querySelectorAll('[data-tool]')) tool.setAttribute('aria-pressed', String(tool.dataset.tool === brush.tool));
+    paintList.classList.toggle('is-off', brush.tool === 'erase');
+    for (const input of paintList.querySelectorAll('input')) input.disabled = brush.tool === 'erase';
+    const sizeInput = drawToolsPanel.querySelector('[data-brush-size]');
+    sizeInput.value = brush.size; sizeInput.disabled = brush.tool === 'box';
+    drawToolsPanel.querySelector('[data-brush-output]').textContent = `${brush.size.toFixed(1)} mm`;
+    const what = brush.tool === 'erase' ? 'Erasing your drawing' : `${drawTools[brush.tool]} in ${paintFinishes[brush.paint].toLowerCase()}`;
+    drawToolsPanel.querySelector('[data-draw-hint]').textContent = `${what} on the ${sideLabels[editing].toLowerCase()}${editing === 'back' ? ', as you see it after turning the board over' : ''}. Use Front and Back above to switch sides.`;
+    $('[data-draw-summary]').textContent = drawn
+      ? `${drawn} stroke${drawn > 1 ? 's' : ''} on this side. Open Draw to add more, undo or clear.`
+      : 'Draw freehand over your image or on a plain side. The eraser only removes what you drew.';
+  }
+  function setTool(tool) {
+    if (!drawTools[tool]) return;
+    brush.tool = tool; updateDrawState(); moveCursor();
+  }
+  function setBrushSize(size) {
+    brush.size = roundMm(clamp(size, BRUSH_MIN, BRUSH_MAX)); updateDrawState(); moveCursor();
+  }
+  /** Canvas pixels per mm and the 2D context of the single board shown while drawing. */
+  function liveContext() {
+    if (!geometryNow || !canvas.width) return null;
+    return { ctx: canvas.getContext('2d'), k: canvas.width / geometryNow.width };
+  }
+  /** Shows the stroke being drawn straight away; the real layers follow when it is finished. */
+  function paintLive() {
+    liveFrame = 0;
+    const live = liveContext(); if (!live || !liveStroke) return;
+    const { ctx, k } = live, shared = settings();
+    if (liveSnapshot) { ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(liveSnapshot, 0, 0); }
+    ctx.save();
+    outlinePath(ctx, geometryNow, k); ctx.clip();
+    const color = liveStroke.tool === 'erase' ? 'rgba(246, 248, 252, .6)' : `rgb(${finishColor(liveStroke.finish, shared.mask, shared.surface).join(',')})`;
+    ctx.fillStyle = ctx.strokeStyle = color;
+    strokePath(ctx, liveStroke, k);
+    ctx.restore();
+  }
+  function snapshotCanvas() {
+    if (!canvas.width) { liveSnapshot = null; return; }
+    liveSnapshot ||= document.createElement('canvas');
+    liveSnapshot.width = canvas.width; liveSnapshot.height = canvas.height;
+    liveSnapshot.getContext('2d').drawImage(canvas, 0, 0);
+  }
+  const requestLive = () => { if (!liveFrame) liveFrame = requestAnimationFrame(paintLive); };
+  /** Pointer position in mm on the board while drawing, allowed slightly past the edge. */
+  function drawPoint(event) {
+    const rect = canvas.getBoundingClientRect(); if (!rect.width || !geometryNow) return null;
+    const x = (event.clientX - rect.left) / rect.width * geometryNow.width, y = (event.clientY - rect.top) / rect.height * geometryNow.height;
+    const margin = 3;
+    if (x < -margin || y < -margin || x > geometryNow.width + margin || y > geometryNow.height + margin) return null;
+    return [roundMm(x), roundMm(y)];
+  }
+  let cursorAt = null;
+  function moveCursor(event) {
+    if (event) cursorAt = { x: event.clientX, y: event.clientY };
+    const rect = canvas.getBoundingClientRect(), stageRect = stage.getBoundingClientRect();
+    const visible = mode === 'draw' && cursorAt && geometryNow && brush.tool !== 'box' && rect.width
+      && cursorAt.x >= rect.left && cursorAt.x <= rect.right && cursorAt.y >= rect.top && cursorAt.y <= rect.bottom;
+    brushCursor.hidden = !visible;
+    if (!visible) return;
+    const size = Math.max(4, brush.size * rect.width / geometryNow.width);
+    Object.assign(brushCursor.style, { width: `${size}px`, height: `${size}px`, left: `${cursorAt.x - stageRect.left}px`, top: `${cursorAt.y - stageRect.top}px` });
+    brushCursor.classList.toggle('is-erase', brush.tool === 'erase');
+  }
+  function startStroke(event) {
+    const point = drawPoint(event); if (!point) return false;
+    event.preventDefault(); stage.setPointerCapture(event.pointerId);
+    const tool = brush.tool;
+    liveStroke = { tool, finish: tool === 'erase' ? null : brush.paint, size: brush.size, points: tool === 'brush' || tool === 'erase' ? [point] : [point, point], pointerId: event.pointerId };
+    snapshotCanvas(); requestLive();
+    return true;
+  }
+  function extendStroke(event) {
+    const events = event.getCoalescedEvents?.() || [event];
+    for (const each of events) {
+      const point = drawPoint(each) || null; if (!point) continue;
+      const points = liveStroke.points;
+      if (liveStroke.tool === 'line' || liveStroke.tool === 'box') {
+        let [x, y] = point;
+        // Shift keeps lines at 45° steps and boxes square.
+        if (event.shiftKey) {
+          const [x0, y0] = points[0], dx = x - x0, dy = y - y0;
+          if (liveStroke.tool === 'box') { const side = Math.max(Math.abs(dx), Math.abs(dy)); x = x0 + Math.sign(dx || 1) * side; y = y0 + Math.sign(dy || 1) * side; }
+          else { const angle = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * Math.PI / 4, length = Math.hypot(dx, dy); x = x0 + Math.cos(angle) * length; y = y0 + Math.sin(angle) * length; }
+        }
+        points[1] = [roundMm(x), roundMm(y)];
+      } else {
+        const [lx, ly] = points[points.length - 1];
+        if (Math.hypot(point[0] - lx, point[1] - ly) >= Math.max(0.05, liveStroke.size * 0.12)) points.push(point);
+      }
+    }
+    requestLive();
+  }
+  function finishStroke() {
+    const stroke = liveStroke; liveStroke = null;
+    if (!stroke) return;
+    delete stroke.pointerId;
+    const [a, b] = [stroke.points[0], stroke.points[stroke.points.length - 1]];
+    if (stroke.tool === 'box' && (Math.abs(a[0] - b[0]) < 0.1 || Math.abs(a[1] - b[1]) < 0.1)) { draw(); return; }
+    if (stroke.tool === 'line' && Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.05) stroke.points = [a];
+    const side = current();
+    if (side.sample) side.sample = false;
+    setStrokes(side, [...side.strokes, stroke]);
+  }
+
   // ---- Modes and sides ----
   function updateStageHint() { stageHint.hidden = mode !== 'preview' || form.view.value === 'export' || !sides[show === 'both' ? 'front' : show].sample; }
   function syncView() {
@@ -749,14 +906,27 @@ function start(root) {
   }
   function setMode(next) {
     if (next === 'crop' && !current().source) return;
+    if (liveStroke) finishStroke();
     mode = next;
     for (const button of root.querySelectorAll('[data-mode]')) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
-    cropTools.hidden = mode !== 'crop'; subbar.hidden = mode === 'crop';
+    cropTools.hidden = mode !== 'crop'; subbar.hidden = mode !== 'preview'; drawToolsPanel.hidden = mode !== 'draw';
     stage.classList.toggle('is-cropping', mode === 'crop');
+    stage.classList.toggle('is-drawing', mode === 'draw');
+    const both = root.querySelector('[data-show="both"]');
+    both.disabled = mode === 'draw';
+    both.title = mode === 'draw' ? 'Draw on one side at a time' : '';
+    if (mode === 'draw') {
+      // Drawing happens on the finished board, flat, one side at a time.
+      form.view.value = 'board';
+      if (form.tilt.checked) form.tilt.checked = false;
+      if (show !== editing) setShow(editing);
+      updateDrawState();
+    }
     if (mode === 'crop') canvas.tabIndex = 0;
     else canvas.removeAttribute('tabindex');
+    if (mode !== 'draw') brushCursor.hidden = true;
     syncView();
-    if (mode === 'preview') process(); else draw();
+    if (mode === 'preview' || mode === 'draw') process(); else draw();
   }
   function setShow(next) {
     if (next === show) return;
@@ -850,7 +1020,7 @@ function start(root) {
     if (swapped) { process(); return; }
     reportPreflight(shared);
     const shapeText = geometry.shape === 'circle' ? `⌀ ${geometry.width} mm` : `${geometry.width} × ${geometry.height} mm`;
-    const sideText = id => sides[id].source ? `${sides[id].levels} tones` : hasArt(sides[id]) ? 'text' : 'plain';
+    const sideText = id => sideSummary(sides[id]).toLowerCase().replaceAll(' · ', ', ');
     status.textContent = mode === 'crop'
       ? 'Drag to move · scroll or pinch to zoom · arrow keys and + / − work too'
       : `${shapeText} · ${results.front.pixel} mm detail · front ${sideText('front')} · back ${sideText('back')}`;
@@ -1036,11 +1206,14 @@ function start(root) {
   form.addEventListener('input', event => {
     const target = event.target;
     if (target.dataset.textField) { textInput(target); return; }
+    if (target.name === 'paint') { brush.paint = target.value; if (brush.tool === 'erase') brush.tool = 'brush'; updateDrawState(); return; }
+    if (target.hasAttribute('data-brush-size')) return;
     if (target.name === 'look') { applyLook(target.value); return; }
     if (target.name === 'preset') applyPreset(target.value);
     else if (target.name === 'holePattern') setMounting(target.value);
     else if (target.name === 'diameter') {
       form.width.value = form.height.value = target.value;
+      form.preset.value = 'custom';
     }
     else if (['width', 'height', 'shape', 'radius'].includes(target.name)) form.preset.value = 'custom';
     if (target.name === 'detail') detailTouched = true;
@@ -1072,7 +1245,9 @@ function start(root) {
     writeForm(); setMode('preview');
   });
   $('#pcb-plain').addEventListener('click', () => {
-    Object.assign(current(), { source: null, name: 'Plain, no artwork', sample: false, template: null, texts: [], version: ++version });
+    const side = current();
+    if (side.strokes.length) setStrokes(side, []);
+    Object.assign(side, { source: null, name: 'Plain, no artwork', sample: false, template: null, texts: [], version: ++version });
     writeForm(); setMode('preview');
   });
   const tabs = [...root.querySelectorAll('[data-side]')];
@@ -1171,6 +1346,10 @@ function start(root) {
   let tilt = null, pinch = null, textDrag = null;
   const tiltBoard = (x, y) => { canvas.style.transform = `rotateX(${y}deg) rotateY(${x}deg)`; };
   stage.addEventListener('pointerdown', event => {
+    if (mode === 'draw') {
+      if (!liveStroke && event.button === 0) startStroke(event);
+      return;
+    }
     if (mode === 'crop') {
       if (!current().source || !cropView) return;
       event.preventDefault(); stage.setPointerCapture(event.pointerId);
@@ -1205,6 +1384,11 @@ function start(root) {
     return x >= 0 && y >= 0 && x <= geometryNow.width && y <= geometryNow.height ? { x, y } : null;
   }
   stage.addEventListener('pointermove', event => {
+    if (mode === 'draw') {
+      moveCursor(event);
+      if (liveStroke && event.pointerId === liveStroke.pointerId) extendStroke(event);
+      return;
+    }
     if (textDrag) {
       const point = boardMm(event) || textDrag.last; if (!point) return;
       textDrag.last = point;
@@ -1236,11 +1420,40 @@ function start(root) {
     tiltBoard(Math.max(-35, Math.min(35, (event.clientX - tilt.x) / 6)), Math.max(-35, Math.min(35, -(event.clientY - tilt.y) / 6)));
   });
   const release = event => {
+    if (liveStroke && event.pointerId === liveStroke.pointerId) { finishStroke(); return; }
     if (textDrag) { textDrag = null; stage.classList.remove('is-moving-text'); return; }
     if (pointers.delete(event.pointerId)) { if (pointers.size < 2) pinch = null; if (!pointers.size) stage.classList.remove('is-dragging'); return; }
     if (!tilt) return; tilt = null; canvas.style.transform = form.tilt.checked ? 'rotateX(18deg) rotateY(-14deg)' : '';
   };
   stage.addEventListener('pointerup', release); stage.addEventListener('pointercancel', release);
+  stage.addEventListener('pointerleave', () => { if (mode === 'draw' && !liveStroke) { cursorAt = null; brushCursor.hidden = true; } });
+  drawToolsPanel.addEventListener('click', event => {
+    const tool = event.target.closest('[data-tool]')?.dataset.tool;
+    if (tool) { setTool(tool); return; }
+    const action = event.target.closest('[data-draw]')?.dataset.draw;
+    if (action === 'undo' || action === 'redo') stepHistory(action === 'undo');
+    else if (action === 'clear' && current().strokes.length) { setStrokes(current(), []); status.textContent = `Drawing on the ${sideLabels[editing].toLowerCase()} cleared. Undo brings it back.`; }
+  });
+  drawToolsPanel.querySelector('[data-brush-size]').addEventListener('input', event => setBrushSize(Number(event.target.value)));
+  // Keyboard shortcuts while drawing: B / L / R / E pick a tool, [ and ] change the size.
+  document.addEventListener('keydown', event => {
+    if (mode !== 'draw' || event.altKey) return;
+    const target = event.target;
+    if (target.closest?.('input[type="text"], input[type="number"], textarea, select, [contenteditable="true"]')) return;
+    const key = event.key.toLowerCase(), command = event.ctrlKey || event.metaKey;
+    if (command && key === 'z') stepHistory(!event.shiftKey);
+    else if (command && key === 'y') stepHistory(false);
+    else if (command) return;
+    else if (key === 'b') setTool('brush');
+    else if (key === 'l') setTool('line');
+    else if (key === 'r') setTool('box');
+    else if (key === 'e') setTool('erase');
+    else if (key === '[') setBrushSize(brush.size - (brush.size > 2 ? 0.5 : 0.1));
+    else if (key === ']') setBrushSize(brush.size + (brush.size >= 2 ? 0.5 : 0.1));
+    else if (key === 'escape') setMode('preview');
+    else return;
+    event.preventDefault();
+  });
   stage.addEventListener('wheel', event => {
     if (mode !== 'crop' || !current().source || !cropView) return;
     event.preventDefault();
@@ -1366,17 +1579,48 @@ function drawTextItem(ctx, item, geometry, k) {
   return hit;
 }
 
-/** Text rasterised on the fabrication grid: a finish index per pixel, 255 where there is no text. */
-function textLayer(items, geometry, pixel, gw, gh) {
-  if (!items.length) return null;
+/** Traces one drawn stroke on a canvas at `k` canvas pixels per mm (fill and stroke style already set). */
+function strokePath(ctx, stroke, k) {
+  const points = stroke.points, [x0, y0] = points[0];
+  if (stroke.tool === 'box') {
+    const [x1, y1] = points[points.length - 1];
+    ctx.fillRect(Math.min(x0, x1) * k, Math.min(y0, y1) * k, Math.abs(x1 - x0) * k, Math.abs(y1 - y0) * k);
+    return;
+  }
+  ctx.lineWidth = stroke.size * k; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (points.length === 1) { ctx.beginPath(); ctx.arc(x0 * k, y0 * k, stroke.size * k / 2, 0, Math.PI * 2); ctx.fill(); return; }
+  ctx.beginPath(); ctx.moveTo(x0 * k, y0 * k);
+  for (let i = 1; i < points.length; i++) ctx.lineTo(points[i][0] * k, points[i][1] * k);
+  ctx.stroke();
+}
+
+/**
+ * Drawing and text rasterised on the fabrication grid: a finish index per pixel, 255 where the
+ * image shows through. Strokes go down in order (the eraser clears earlier strokes), text on top.
+ */
+function artLayer(strokes, items, geometry, pixel, gw, gh) {
+  if (!strokes.length && !items.length) return null;
   const canvas = document.createElement('canvas'); canvas.width = gw; canvas.height = gh;
   const ctx = canvas.getContext('2d', { willReadFrequently: true }), out = new Uint8Array(gw * gh).fill(255);
-  for (const item of items) {
-    ctx.clearRect(0, 0, gw, gh); ctx.fillStyle = '#000';
-    drawTextItem(ctx, item, geometry, 1 / pixel);
-    const data = ctx.getImageData(0, 0, gw, gh).data, id = finishIds.indexOf(item.finish);
+  let painted = false;
+  const stamp = (draw, id) => {
+    ctx.clearRect(0, 0, gw, gh); ctx.fillStyle = ctx.strokeStyle = '#000';
+    draw();
+    const data = ctx.getImageData(0, 0, gw, gh).data;
     for (let i = 0; i < out.length; i++) if (data[i * 4 + 3] >= 128) out[i] = id;
+  };
+  // Consecutive strokes of the same paint share one pass, so a long drawing stays quick.
+  for (let start = 0; start < strokes.length;) {
+    const paint = strokes[start].tool === 'erase' ? 'erase' : strokes[start].finish;
+    let end = start;
+    while (end < strokes.length && (strokes[end].tool === 'erase' ? 'erase' : strokes[end].finish) === paint) end++;
+    if (paint !== 'erase' || painted) {
+      stamp(() => { for (let i = start; i < end; i++) strokePath(ctx, strokes[i], 1 / pixel); }, paint === 'erase' ? 255 : finishIds.indexOf(paint));
+      painted = true;
+    }
+    start = end;
   }
+  for (const item of items) stamp(() => drawTextItem(ctx, item, geometry, 1 / pixel), finishIds.indexOf(item.finish));
   return out;
 }
 
