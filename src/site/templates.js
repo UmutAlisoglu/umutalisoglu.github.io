@@ -29,7 +29,7 @@ function header(path) {
 <div class="site-header-band"><header class="site-header wrap hub-header">
   <a class="wordmark" href="/"${path === '/' ? ' aria-current="page"' : ''}><img class="brand-mark" src="/assets/monogram.svg" width="26" height="26" alt="" decoding="async"><span>umut alisoglu</span></a>
   <button class="site-menu-toggle" type="button" aria-expanded="false" aria-controls="site-navigation" hidden><span>Menu</span><span class="menu-lines" aria-hidden="true"></span></button>
-  <nav id="site-navigation" aria-label="Main navigation">${navigation.map(([href, label]) => `<a href="${href}"${isCurrent(href) ? ` aria-current="${path === href ? 'page' : 'true'}"` : ''}>${label}</a>`).join('')}${finder}<a href="/contact/" class="nav-contact"${path === '/contact/' ? ' aria-current="page"' : ''}>Contact</a></nav>
+  <nav id="site-navigation" aria-label="Main navigation">${navigation.map(([href, label]) => `<a href="${href}"${isCurrent(href) ? ` aria-current="${path === href ? 'page' : 'true'}"` : ''}>${label}</a>`).join('')}<a href="/contact/" class="nav-contact"${path === '/contact/' ? ' aria-current="page"' : ''}>Contact</a>${finder}</nav>
 </header></div>`;
 }
 function footer(path) {
@@ -78,7 +78,7 @@ export function siteTemplates() {
           if (dedicated) {
             // The page already has a headline; the panel just names the tool.
             const name = allToolPages.find(tool => tool.id === dedicated)?.name;
-            workspace = workspace.replace('<p class="eyebrow">A SMALL TOOL. A LITTLE LESS CHAOS.</p>', '');
+            workspace = workspace.replace('<p class="eyebrow">A small tool. A little less chaos.</p>', '');
             if (name) workspace = workspace.replace(/<h2 id="tool-title">[^<]*<\/h2>/, `<h2 id="tool-title">${name}</h2>`);
             const links = allToolPages.map(tool => `<a href="/tools/${tool.slug}/"${tool.id === dedicated ? ' aria-current="page"' : ''}><span class="tool-symbol" aria-hidden="true">${tool.symbol}</span><span>${tool.name}<small>${tool.short}</small></span></a>`).join('');
             workspace = workspace.replace(/<div class="tool-tabs"[\s\S]*?<\/div>/, `<div class="tool-nav" aria-label="More FileForge tools">${links}</div>`)
