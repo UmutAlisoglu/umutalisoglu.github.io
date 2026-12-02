@@ -11,6 +11,11 @@ function state() {
     brightness: 0.05, contrast: 0.3, invert: true, dither: false, cleanup: true, autoLevels: true,
     finishes: ['maskSubstrate', 'silk'],
     texts: [{ value: 'Düsseldorf', size: 4, finish: 'silk', font: 'serif', shape: 'arcTop', align: 'center', x: 50, y: 12 }],
+    strokes: [
+      { tool: 'brush', finish: 'gold', size: 0.8, points: [[10, 10], [12.5, 11.25], [15, 14]] },
+      { tool: 'box', finish: 'bare', size: 1, points: [[20, 20], [30, 25]] },
+      { tool: 'erase', finish: null, size: 2, points: [[11, 10]] },
+    ],
   };
   return {
     board: {
@@ -18,7 +23,7 @@ function state() {
       mounting: { pattern: 'keyring', diameter: 4.5, inset: 6.2 },
     },
     editing: 'back', show: 'both', view: 'export',
-    sides: { front: side, back: { ...side, name: 'Plain, no artwork', texts: [] } },
+    sides: { front: side, back: { ...side, name: 'Plain, no artwork', texts: [], strokes: [] } },
   };
 }
 
@@ -40,8 +45,8 @@ test('a project rejects wrong formats, unsupported versions and truncated artwor
   await assert.rejects(readProject(new Blob(['This is not a project'])), /Choose a .pcbart file/);
   await assert.rejects(readProject(saved.slice(0, -1)), /invalid file length/);
   const contents = Buffer.from(await saved.arrayBuffer());
-  const versionOffset = contents.indexOf('"version":2') + '"version":'.length;
-  contents[versionOffset] = '3'.charCodeAt(0);
+  const versionOffset = contents.indexOf('"version":3') + '"version":'.length;
+  contents[versionOffset] = '4'.charCodeAt(0);
   await assert.rejects(readProject(new Blob([contents])), /different project format version/);
 });
 
@@ -75,4 +80,23 @@ test('a project caps image dimensions and validates artwork, board and text fiel
   const badText = state();
   badText.sides.front.texts[0].x = -1;
   await assert.rejects(writeProject(badText, {}), /text settings/);
+});
+
+test('version-two files open without a drawing, and broken drawings are refused', async () => {
+  const project = state();
+  for (const side of Object.values(project.sides)) delete side.strokes;
+  const file = header => {
+    const json = Buffer.from(JSON.stringify(header));
+    const prefix = Buffer.alloc(11);
+    prefix.write('PCBART\n');
+    prefix.writeUInt32LE(json.length, 7);
+    return new Blob([prefix, json, png]);
+  };
+  const opened = await readProject(file({ version: 2, project, imageBytes: [png.length, 0] }));
+  assert.deepEqual(opened.project.sides.front.strokes, []);
+  const broken = state();
+  broken.sides.front.strokes = [{ tool: 'line', finish: 'silk', size: 1, points: [[0, 0], [1, 1], [2, 2]] }];
+  await assert.rejects(writeProject(broken, { front: source }), /invalid drawing/);
+  broken.sides.front.strokes = [{ tool: 'brush', finish: 'glitter', size: 1, points: [[0, 0]] }];
+  await assert.rejects(writeProject(broken, { front: source }), /invalid drawing/);
 });
