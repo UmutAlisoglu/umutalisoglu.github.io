@@ -109,7 +109,7 @@ export function createSignatureDialog({ onSave }) {
   dialog.innerHTML = `
     <div class="pe-sign-head">
       <div>
-        <p class="eyebrow">SIGN PDF</p>
+        <p class="eyebrow">Sign PDF</p>
         <h2 id="pe-sign-title">Create your signature</h2>
       </div>
       <button type="button" class="pe-sign-close" data-sign-close aria-label="Close signature creator">×</button>

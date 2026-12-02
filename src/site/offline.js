@@ -7,7 +7,7 @@ const isInstalled = () => matchMedia('(display-mode: standalone)').matches || na
 const bytes = value => value < 1_000_000 ? `${Math.ceil(value / 1000)} kB` : `${(value / 1_000_000).toFixed(1)} MB`;
 const exactBytes = value => `${value.toLocaleString()} bytes`;
 
-const markup = `<div class="offline-heading"><div><p class="eyebrow">YOUR TOOLBOX, EVERYWHERE</p><h2>Take FileForge offline.</h2><p>Download just the tools you want. Your files never enter the offline cache.</p></div><span class="offline-badge" data-offline-badge>Optional</span></div>
+const markup = `<div class="offline-heading"><div><p class="eyebrow">Your toolbox, everywhere</p><h2>Take FileForge offline.</h2><p>Download just the tools you want. Your files never enter the offline cache.</p></div><span class="offline-badge" data-offline-badge>Optional</span></div>
 <div class="offline-controls"><button type="button" class="offline-install" data-offline-install>Add FileForge to your device</button><button type="button" class="text-button" data-offline-update>Check for updates</button></div>
 <p class="offline-install-help" data-offline-install-help>Installation depends on your browser. Offline packs also work in a normal browser tab.</p>
 <fieldset class="offline-packs"><legend>Choose your offline tools</legend><div data-offline-packs><p>Open this panel online to see exact download sizes.</p></div></fieldset>

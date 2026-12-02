@@ -30,7 +30,7 @@ export function conversionTargets(source) {
 export function renderConversionPicker() {
   const initial = conversionFor('docx', 'pdf');
   return `<section class="conversion-picker" data-conversion-picker aria-labelledby="conversion-picker-title">
-  <div class="conversion-picker-heading"><div><p class="eyebrow">QUICK START</p><h2 id="conversion-picker-title">Choose a conversion</h2></div><p>Pick your file type and see the available outputs.</p></div>
+  <div class="conversion-picker-heading"><div><p class="eyebrow">Quick start</p><h2 id="conversion-picker-title">Choose a conversion</h2></div><p>Pick your file type and see the available outputs.</p></div>
   <p data-conversion-fallback class="conversion-fallback">Start with <a href="/tools/word-to-pdf/">Word → PDF</a>, <a href="/tools/powerpoint-to-pdf/">PowerPoint → PDF</a> or <a href="/tools/image-converter/?format=pdf">Images → PDF</a>. More tasks are listed above.</p>
   <form data-conversion-form hidden>
     <div class="conversion-fields"><label>From<select name="from">${conversionSources.map(([id, label]) => `<option value="${id}">${escapeHtml(label)}</option>`).join('')}</select></label><span class="conversion-direction" aria-hidden="true">→</span><label>To<select name="to"><option value="pdf">PDF</option></select></label><button class="button primary" type="submit">Open converter <span aria-hidden="true">↗</span></button></div>

@@ -10,7 +10,7 @@
   --raised: #eef0f4;
   --ink: #111318;
   --secondary: #525866;
-  --muted: #68707e;
+  --muted: #616976;
   --line: rgba(17, 19, 24, 0.09);
   --line-strong: rgba(17, 19, 24, 0.18);
   --accent: #2451d8;
@@ -1285,3 +1285,13 @@ progress { accent-color: var(--accent); height: 6px; border-radius: 4px; }
 .limit-note p { color: var(--secondary) !important; }
 .limit-note .note-pin { color: var(--accent) !important; }
 .grouped-footer .footer-brand, .grouped-footer .footer-brand small { align-items: flex-start !important; text-align: left !important; justify-content: flex-start !important; }
+
+/* 2026-12 audit: contrast and spacing fixes. */
+body.studio-dark .project-label,
+body.studio-dark .frame-bar > span { color: var(--muted) !important; }
+.project-label { font-size: 11px !important; }
+form[data-empty="true"] button[type="submit"].primary,
+form[data-empty="true"] button[type="submit"].button { opacity: 0.7; }
+.about-intro h1 { margin-bottom: 18px !important; }
+.download-monogram { font: 600 22px/1 var(--sans) !important; letter-spacing: -0.02em; }
+.home-main .row span:nth-child(2) { text-align: left; }
