@@ -1295,3 +1295,31 @@ form[data-empty="true"] button[type="submit"].button { opacity: 0.7; }
 .about-intro h1 { margin-bottom: 18px !important; }
 .download-monogram { font: 600 22px/1 var(--sans) !important; letter-spacing: -0.02em; }
 .home-main .row span:nth-child(2) { text-align: left; }
+
+/* Smoother feel (2026-12-02) */
+/* Phones: with JS on, start with the menu closed so the header does not shrink after load. */
+@media (max-width: 680px) {
+  html.js .site-menu-toggle { display: flex !important; }
+  html.js .site-menu-toggle[aria-expanded="false"] ~ #site-navigation { display: none !important; }
+  html.js .site-menu-toggle[aria-expanded="true"] ~ #site-navigation { animation: menu-in 160ms var(--ease) both; }
+}
+@keyframes menu-in { from { opacity: 0; transform: translateY(-4px); } }
+/* Same-site page changes cross-fade instead of flashing white or black. */
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; }
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+  html.js .site-menu-toggle[aria-expanded="true"] ~ #site-navigation { animation: none; }
+}
+a, button, summary, label { touch-action: manipulation; }
+/* The tool search needs JS; when JS runs, reserve its space from the first paint. */
+html.js .tool-discovery[hidden] { display: block !important; }
+/* Menu icon: two lines that turn into a clean X. */
+.site-menu-toggle .menu-lines { position: relative; width: 16px; height: 10px; border: 0 !important; transform: none !important; }
+.site-menu-toggle .menu-lines::before,
+.site-menu-toggle .menu-lines::after { content: ""; position: absolute; left: 0; right: 0; height: 1.5px; border-radius: 1px; background: currentColor; transition: transform 180ms var(--ease), top 180ms var(--ease); }
+.site-menu-toggle .menu-lines::before { top: 1px; }
+.site-menu-toggle .menu-lines::after { top: 7.5px; }
+.site-menu-toggle[aria-expanded="true"] .menu-lines::before { top: 4.25px; transform: rotate(45deg); }
+.site-menu-toggle[aria-expanded="true"] .menu-lines::after { top: 4.25px; transform: rotate(-45deg); }
+@media (prefers-reduced-motion: reduce) { .site-menu-toggle .menu-lines::before, .site-menu-toggle .menu-lines::after { transition: none; } }
