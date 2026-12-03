@@ -13,6 +13,7 @@ const tones = {
 const escape = value => String(value).replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[char]));
 const dataUrl = async path => `data:image/${path.endsWith('.png') ? 'png' : path.endsWith('.svg') ? 'svg+xml' : 'jpeg'};base64,${(await readFile(path)).toString('base64')}`;
 const monogramSvgSrc = await dataUrl('assets/monogram.svg');
+const portraitSrc = `data:image/webp;base64,${(await readFile('assets/umut.webp')).toString('base64')}`;
 const icons = {
   lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.2" fill="currentColor"/></svg>',
   half: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17z" fill="currentColor"/></svg>',
@@ -44,6 +45,7 @@ async function visual(card) {
     const ids = ['image', 'background', 'merge'];
     return `<div class="flow">${ids.map((id, index) => { const tool = allToolPages.find(t => t.id === id); return `${index ? '<span class="arrow">→</span>' : ''}<div class="flow-step">${tile(tool, 104)}<span>${escape(tool.name)}</span></div>`; }).join('')}</div>`;
   }
+  if (v.kind === 'portrait') return `<img class="portrait-big" src="${portraitSrc}" alt="">`;
   if (v.kind === 'monogram') return `<img class="monogram-big-img" src="${monogramSvgSrc}" width="280" height="280" alt="">`;
   if (v.kind === 'stack') {
     const items = [['FileForge', 'Local file tools', 'blue', '▧'], ['Repodock', 'Windows project launcher', 'mint', '▶'], ['PCB Art Studio', 'Image to Gerber', 'yellow', '◈']];
@@ -58,21 +60,21 @@ async function visual(card) {
 
 const css = `
 *{box-sizing:border-box}html,body{margin:0}
-body{width:${OG_WIDTH}px;height:${OG_HEIGHT}px;overflow:hidden;font-family:Inter,'Segoe UI',Arial,sans-serif;color:#f2f3f5;background:#0b0c0f}
-.card{position:relative;width:100%;height:100%;padding:52px 64px;background:#0b0c0f}
-.brand{display:flex;align-items:center;gap:14px;font-size:22px;font-weight:500;letter-spacing:0;color:#f2f3f5}
+body{width:${OG_WIDTH}px;height:${OG_HEIGHT}px;overflow:hidden;font-family:Inter,'Segoe UI',Arial,sans-serif;color:#0e1b33;background:#eaf2ff}
+.card{position:relative;width:100%;height:100%;padding:52px 64px;background:#eaf2ff}
+.brand{display:flex;align-items:center;gap:14px;font-size:22px;font-weight:500;letter-spacing:0;color:#0e1b33}
 .mono-img{width:42px;height:42px;display:block;border-radius:10px}
 .monogram-big-img{width:240px;height:240px;display:block}
-.domain{position:absolute;top:64px;right:64px;font-size:17px;color:#828a99}
+.domain{position:absolute;top:64px;right:64px;font-size:17px;color:#4f5c73}
 .text{position:absolute;left:64px;top:150px;width:560px}
-.eyebrow{font-size:14px;font-weight:400;letter-spacing:.01em;color:#828a99;margin:0 0 18px}
-h1{margin:0;font-weight:500;font-size:62px;line-height:1.05;letter-spacing:-.025em;color:#f2f3f5}
-h1 em{display:block;font-style:normal;font-weight:400;font-size:40px;line-height:1.2;letter-spacing:-.015em;color:#a1a8b5;margin-top:10px}
+.eyebrow{font-size:14px;font-weight:400;letter-spacing:.01em;color:#4f5c73;margin:0 0 18px}
+h1{margin:0;font-weight:500;font-size:62px;line-height:1.05;letter-spacing:-.025em;color:#0e1b33}
+h1 em{display:block;font-style:normal;font-weight:400;font-size:40px;line-height:1.2;letter-spacing:-.015em;color:#1e44b8;margin-top:10px}
 .long h1{font-size:52px}.long h1 em{font-size:34px}
-.subtitle{margin:20px 0 0;font-size:21px;line-height:1.45;color:#a1a8b5;max-width:540px}
+.subtitle{margin:20px 0 0;font-size:21px;line-height:1.45;color:#3b4860;max-width:540px}
 .chips{position:absolute;left:64px;bottom:50px;display:flex;gap:10px}
-.chips span{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:8px;background:#121419;border:1px solid rgba(255,255,255,.10);font-size:16px;font-weight:400;color:#f2f3f5}
-.chips span:first-child::before{content:'';width:6px;height:6px;border-radius:50%;background:#4d7cfe}
+.chips span{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:8px;background:#ffffff;border:1.5px solid #f28c38;font-size:16px;font-weight:400;color:#0e1b33}
+.chips span:first-child::before{content:'';width:6px;height:6px;border-radius:50%;background:#f28c38}
 .visual{position:absolute;right:64px;top:132px;width:440px;height:400px;display:grid;place-items:center}
 .window{width:470px;margin-right:-30px;border-radius:18px;background:#fff;border:1px solid #e1e3ea;box-shadow:0 30px 70px #1d2a5a26,0 6px 16px #1d2a5a14;overflow:hidden}
 .window-bar{height:34px;display:flex;align-items:center;gap:7px;padding:0 14px;background:#f7f7f9;border-bottom:1px solid #ececf1}
@@ -92,18 +94,22 @@ h1 em{display:block;font-style:normal;font-weight:400;font-size:40px;line-height
 .arrow{font-size:30px;color:#9aa6c9;margin-bottom:34px}
 .monogram-big{width:300px;height:300px;border-radius:50%;background:#3159d9;color:#fff;display:grid;place-items:center;font:italic 190px/1 Georgia,'Liberation Serif',serif;padding-bottom:30px;box-shadow:0 40px 80px #3159d940}
 .stack{display:flex;flex-direction:column;gap:16px;width:430px}
-.stack-item{display:flex;align-items:center;gap:18px;padding:18px 22px;border-radius:14px;background:#121419;border:1px solid rgba(255,255,255,.10)}
+.stack-item{display:flex;align-items:center;gap:18px;padding:18px 22px;border-radius:14px;background:#ffffff;border:1.5px solid #f28c38}
 .stack-item .tile{border-radius:10px;flex:none}
-.stack-item strong{display:block;font-size:22px;font-weight:500;letter-spacing:-.01em;color:#f2f3f5}.stack-item span{display:block;font-size:16px;color:#828a99;margin-top:4px}
-.get{margin-left:auto;width:40px;height:40px;border-radius:8px;background:#f2f3f5;color:#0b0c0f;display:grid;place-items:center;font-size:18px}
+.stack-item strong{display:block;font-size:22px;font-weight:500;letter-spacing:-.01em;color:#0e1b33}.stack-item span{display:block;font-size:16px;color:#4f5c73;margin-top:4px}
+.get{margin-left:auto;width:40px;height:40px;border-radius:8px;background:#f28c38;color:#1a0f05;display:grid;place-items:center;font-size:18px}
 /* Home */
 .home .text{left:0;right:0;width:auto;top:172px;text-align:center}
-.home .eyebrow{color:#828a99;font-weight:400;font-size:14px;letter-spacing:.04em}
+.home .eyebrow{color:#4f5c73;font-weight:400;font-size:14px;letter-spacing:.04em}
 .home h1{font-size:96px;font-weight:500;letter-spacing:-.04em}
 .home h1 em{display:inline;font-size:96px;margin:0}
-.home .subtitle{margin:20px auto 0;font-size:26px;max-width:none;color:#a1a8b5}
+.home .subtitle{margin:20px auto 0;font-size:26px;max-width:none;color:#3b4860}
 .home .chips{left:0;right:0;justify-content:center;bottom:96px;gap:16px}
 .home .chips span{padding:18px 34px;font-size:20px}
+/* Home portrait (blue and orange, 2026-12-03) */
+.home .text{top:220px}
+.portrait-big{width:300px;height:300px;border-radius:50%;border:6px solid #f28c38;object-fit:cover;display:block}
+.portrait{position:absolute;left:50%;top:92px;width:112px;height:112px;margin-left:-56px;border-radius:50%;border:4px solid #f28c38;object-fit:cover}
 `;
 
 async function html(card) {
@@ -113,7 +119,7 @@ async function html(card) {
   return `<!doctype html><meta charset="utf-8"><style>${css}</style><div class="card${home ? ' home' : ''}${long ? ' long' : ''}">
 <div class="brand"><img class="mono-img" src="${monogramSvgSrc}" width="42" height="42" alt="">umut alisoglu</div><div class="domain">alisoglu.com</div>
 <div class="text"><p class="eyebrow">${escape(card.eyebrow)}</p><h1>${heading}</h1><p class="subtitle">${escape(home ? card.em : card.subtitle)}</p></div>
-${home ? '' : `<div class="visual">${await visual(card)}</div>`}
+${home ? `<img class="portrait" src="${portraitSrc}" alt="">` : `<div class="visual">${await visual(card)}</div>`}
 <div class="chips">${card.chips.map(chip => `<span>${escape(chip)}</span>`).join('')}</div></div>`;
 }
 

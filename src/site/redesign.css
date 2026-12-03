@@ -1371,3 +1371,9 @@ body.studio-sky .contact-card,
 body.studio-sky .feedback-panel,
 body.studio-sky .home-main .feature,
 body.studio-sky .home-notes > div { border: 1.5px solid var(--copper) !important; background: var(--surface) !important; box-shadow: var(--shadow-up) !important; }
+body.studio-sky .tool-category-filters button[aria-pressed="true"] { background: var(--accent) !important; color: #fff !important; border-color: var(--accent) !important; }
+body.studio-sky .tool-category-filters button:not([aria-pressed="true"]):hover { border-color: var(--copper) !important; }
+body.studio-sky .task-card:hover,
+body.studio-sky .tool-nav a:hover,
+body.studio-sky .start-card:hover { border-color: var(--copper) !important; }
+body.studio-sky .tool-nav a[aria-current] { border-color: var(--copper) !important; background: #fff7f0 !important; }

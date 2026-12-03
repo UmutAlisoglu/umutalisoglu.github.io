@@ -51,7 +51,7 @@ function footer(path) {
     ? `<li><button type="button" data-open-offline class="footer-offline">${label}</button></li>`
     : `<li><a href="${href}"${path === href ? ' aria-current="page"' : ''}>${label}</a></li>`;
   const columns = groups.map(([title, links]) => `<nav class="footer-group" aria-label="${title}"><p>${title}</p><ul>${links.map(link).join('')}</ul></nav>`).join('');
-  return `<footer class="site-footer wrap new-footer grouped-footer"><div class="footer-top"><a class="footer-brand" href="/"><span class="footer-brand-row"><img class="brand-mark brand-mark-sm" src="/assets/monogram.svg" width="20" height="20" alt="" decoding="async"><span>umut alisoglu</span></span><small>Software, tools and hardware. Files stay on your device.</small></a><div class="footer-groups">${columns}</div></div><p class="footer-note"><span>© 2026 Umut Alisoglu</span><span class="footer-note-links">${shortcut}<a href="mailto:umut@alisoglu.com">umut@alisoglu.com</a><a href="https://github.com/UmutAlisoglu">GitHub</a><a href="https://github.com/UmutAlisoglu/umutalisoglu.github.io">Source</a></span></p></footer>`;
+  return `<footer class="site-footer wrap new-footer grouped-footer"><div class="footer-top"><a class="footer-brand" href="/"><span class="footer-brand-row"><img class="brand-mark brand-mark-sm" src="/assets/monogram.svg" width="20" height="20" alt="" decoding="async"><span>umut alisoglu</span></span><small>Made by Umut in Germany, mostly in the evenings. The tools keep your files on your device.</small></a><div class="footer-groups">${columns}</div></div><p class="footer-note"><span>© 2026 Umut Alisoglu</span><span class="footer-note-links">${shortcut}<a href="mailto:umut@alisoglu.com">umut@alisoglu.com</a><a href="https://github.com/UmutAlisoglu">GitHub</a><a href="https://github.com/UmutAlisoglu/umutalisoglu.github.io">Source</a></span></p></footer>`;
 }
 
 // Vite expands these fragments into ordinary HTML, before bundling scripts and styles.
@@ -119,14 +119,16 @@ export function siteTemplates() {
           }
         }
         const isLightApp = path.startsWith('/tools/') || path.startsWith('/projects/pcb-art-studio/');
-        if (!isLightApp) {
+        // Light sky blue with orange accents everywhere except the PCB studio and the internal Office frame.
+        const isSky = !path.startsWith('/projects/pcb-art-studio/') && !path.startsWith('/tools/office-engine/');
+        if (isSky) {
           result = result.replace(/<body([^>]*)>/, (match, attrs) =>
             /class="/.test(attrs)
               ? `<body${attrs.replace(/class="([^"]*)"/, 'class="$1 studio-sky"')}>`
               : `<body class="studio-sky"${attrs}>`
           );
         }
-        result = result.replace(/<meta name="theme-color" content="[^"]*">/, `<meta name="theme-color" content="${isLightApp ? '#f8f9fb' : '#eaf2ff'}">`);
+        result = result.replace(/<meta name="theme-color" content="[^"]*">/, `<meta name="theme-color" content="${isSky ? '#eaf2ff' : '#f8f9fb'}">`);
         // Every public page gets its own link preview card (scripts/render-og-images.mjs).
         const card = socialCard(path);
         if (card) {

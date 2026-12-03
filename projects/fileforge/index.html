@@ -20,32 +20,32 @@
 <body>
   <site-header></site-header>
   <main id="main" class="wrap project-page"><div class="breadcrumbs"><a href="/projects/">Projects</a><span aria-hidden="true">/</span><span>FileForge</span></div>
-    <section class="project-hero"><div><p class="eyebrow">Build notes · browser and Windows</p><h1>FileForge</h1><p>24 local file utilities that run on your own device with zero uploads. Convert images, edit PDFs, run OCR, remove backgrounds, and compress video.</p><p class="spec-line">Web Workers · WASM / FFmpeg · ONNX Runtime · Tesseract OCR · WebView2</p><div class="hero-actions"><a class="button primary" href="/tools/workspace/">Open browser workspace</a><a class="quiet-link" href="#desktop">Windows app</a></div></div><div class="forge-art" role="img" aria-label="Illustration: images, spreadsheets, PDFs and videos processed locally with FileForge"><span class="art-label">Local file toolkit</span><div class="forge-logo"><img src="/assets/fileforge.svg" width="66" height="66" alt=""><strong>FileForge</strong></div><div class="forge-formats"><span>JPG <b>↔</b> WebP</span><span>XLSX <b>→</b> PDF</span><span>PDF <b>+</b> PDF</span><span>MP4 <b>↓</b> size</span></div><span class="art-sticker">Runs locally</span><span class="art-bottom"><span class="status-dot"></span> Your device does the work</span></div></section>
+    <section class="project-hero"><div><p class="eyebrow">Browser and Windows</p><h1>FileForge</h1><p>My answer to converter sites full of ads. 24 tools for PDFs, images, Office files and video that run on your own device, so nothing gets uploaded.</p><p class="spec-line">Web Workers · WASM / FFmpeg · ONNX Runtime · Tesseract OCR · WebView2</p><div class="hero-actions"><a class="button primary" href="/tools/workspace/">Open browser workspace</a><a class="quiet-link" href="#desktop">Windows app</a></div></div><div class="forge-art" role="img" aria-label="Illustration: images, spreadsheets, PDFs and videos processed locally with FileForge"><span class="art-label">Local file toolkit</span><div class="forge-logo"><img src="/assets/fileforge.svg" width="66" height="66" alt=""><strong>FileForge</strong></div><div class="forge-formats"><span>JPG <b>↔</b> WebP</span><span>XLSX <b>→</b> PDF</span><span>PDF <b>+</b> PDF</span><span>MP4 <b>↓</b> size</span></div><span class="art-sticker">Runs locally</span><span class="art-bottom"><span class="status-dot"></span> Your device does the work</span></div></section>
     <div class="project-facts"><span><strong>Processing</strong>On your device</span><span><strong>Browser</strong>Free tools, no install</span><span><strong>Desktop release</strong>v0.3.1 · 27 Nov 2026</span></div>
     <nav class="product-workflows" aria-label="Choose a FileForge workflow"><a href="/tools/workspace/"><strong>One file or a custom workflow →</strong><span>Choose a file and see compatible tools.</span></a><a href="/tools/image-converter/"><strong>Resize or convert images →</strong><span>Choose a format, quality and size for one photo or a batch.</span></a><a href="/tools/"><strong>Find a specific converter →</strong><span>Search by task or file format.</span></a></nav><edition-choice></edition-choice>
     <product-demo data-app="fileforge"></product-demo>
-    <section class="story-section"><div><p class="eyebrow">The idea</p><h2>Everyday file work in one place</h2></div><div><h3>Why this project exists</h3><p>FileForge started out of frustration with ad-heavy conversion sites that require uploading private documents just to merge two PDFs or strip EXIF data. The browser edition reads the files you select, processes everything locally, and hands back a download.</p><h3>Local processing</h3><p>Image processing, OCR, and document pipelines run inside dedicated Web Workers so the UI stays responsive. Heavy runtimes like FFmpeg WebAssembly, ONNX background removal, and Tesseract language packs only download when you open those tasks.</p><a class="text-link" href="/privacy/">Read the browser privacy notes</a></div></section>
+    <section class="story-section"><div><p class="eyebrow">Why I built it</p><h2>Merging two PDFs shouldn't mean uploading them</h2></div><div><p>I kept landing on converter sites full of ads that wanted my private documents just to merge two PDFs or strip the location from a photo. So I built the tools myself. FileForge reads the files you pick, does the work in your browser and hands back a download. Nothing leaves your computer.</p><h3>Fast, even on big jobs</h3><p>The heavy parts, like video, text recognition and background removal, only load when you open those tools, and they run in the background so the page stays responsive.</p><a class="text-link" href="/privacy/">Read the browser privacy notes</a></div></section>
     <section class="build-breakdown" aria-labelledby="forge-architecture-title">
       <header>
-        <p class="eyebrow">Under the hood</p>
-        <h2 id="forge-architecture-title">How 24 tools run without a backend</h2>
-        <p>The hard engineering problem was keeping 24 media and document engines fast, cancellable, and composable inside browser memory.</p>
+        <p class="eyebrow">How it works</p>
+        <h2 id="forge-architecture-title">24 tools, no server</h2>
+        <p>Everything runs in your browser. Three things make that work.</p>
       </header>
       <div class="breakdown-list">
         <div class="breakdown-row">
-          <p class="eyebrow">Workspace protocol</p>
-          <h3>In-memory tool handoffs</h3>
-          <p>The connected workspace mounts each tool in a scoped frame and passes resulting Blobs forward through structured postMessage handoffs. You can chain background removal, crop, and PDF export without downloading intermediate files.</p>
+          <p class="eyebrow">Workspace</p>
+          <h3>Pass a result to the next tool</h3>
+          <p>In the workspace, one tool hands its result straight to the next. Remove a background, crop the photo and save it as a PDF without downloading anything in between.</p>
         </div>
         <div class="breakdown-row">
-          <p class="eyebrow">Lazy WASM engines</p>
-          <h3>Load only what you run</h3>
-          <p>FFmpeg WASM, ONNX Runtime Web, PDF.js, and Tesseract OCR are self-hosted and loaded on demand, with an opt-in offline service worker cache so the toolkit works without internet.</p>
+          <p class="eyebrow">Engines</p>
+          <h3>Load only what you use</h3>
+          <p>The video, PDF, OCR and background engines are hosted on this site and load only when you need them. If you like, you can save them for offline use.</p>
         </div>
         <div class="breakdown-row">
-          <p class="eyebrow">Desktop bridge</p>
-          <h3>Same UI with a native escape hatch</h3>
-          <p>The Windows x64 release bundles the WebView2 workspace alongside nine native converters and optional system FFmpeg/FFprobe so gigabyte-scale videos and large TIFF or XLSX jobs avoid browser RAM ceilings.</p>
+          <p class="eyebrow">Windows app</p>
+          <h3>For files too big for a browser</h3>
+          <p>The Windows version has the same workspace plus nine native converters, so videos of several gigabytes and large TIFF or Excel files don't run out of browser memory.</p>
         </div>
       </div>
     </section>
