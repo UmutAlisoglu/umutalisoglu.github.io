@@ -23,26 +23,41 @@
   <main id="main" class="wrap home-main">
     <section class="feature" aria-labelledby="home-title">
       <div class="story">
-        <p class="kicker">Umut Alisoglu · software, tools and hardware</p>
-        <h1 id="home-title">Draw with <em>copper.</em></h1>
-        <p>I build local-first tools, Windows apps and circuit boards. Try the sample board from PCB Art Studio: draw a pattern, then download the Gerber ZIP for this 84 × 51 mm board.</p>
-        <div class="story-actions"><a class="button primary" href="/projects/pcb-art-studio/">Open PCB Art Studio</a><a class="button" href="/projects/">See all projects</a></div>
+        <p class="kicker">Umut Alisoglu</p>
+        <h1 id="home-title">Hi, I'm Umut. <br><em>I build what I need.</em></h1>
+        <p>When something annoys me twice, I try to build software for it. That gave me a set of file tools that never upload your files, a Windows app that keeps my local repos running, and lately, circuit boards.</p>
+        <p>This little board is one of them. Draw on it, and you can download the Gerber files to have it made.</p>
+        <div class="story-actions"><a class="button primary" href="/projects/pcb-art-studio/">Open PCB Art Studio</a><a class="button" href="/about/">More about me</a></div>
       </div>
       <div class="workbench"><div class="panel"><div class="plate-label"><span>Copper sketchbook</span><span>84 × 51 mm</span></div><canvas id="board" width="840" height="510" tabindex="0" role="application" aria-label="Circuit-board drawing grid" aria-describedby="hint">A copper mountain at sunrise on a blue board.</canvas><div class="toolrow"><label><span class="sr">Drawing preset</span><select id="preset"><option>Mountain</option><option>Wave</option><option>Blank</option></select></label><button id="undo" type="button" disabled>Undo</button><button id="save" type="button">Download Gerber ZIP</button></div></div><p class="hint" id="hint">Drag to draw. Start on a filled pixel to erase. With a keyboard, use the arrow keys to move and Space to toggle a pixel.</p><p aria-live="polite" class="hint" id="status"></p></div>
     </section>
 
-    <section class="start-here" aria-labelledby="start-title">
-      <h2 id="start-title" class="sr">Where to start</h2>
-      <a class="start-card" href="/tools/"><strong>Free file tools</strong><span>24 tools for PDFs, images, Office files and video. Files stay on your device.</span><em>Browse tools →</em></a>
-      <a class="start-card" href="/projects/"><strong>Projects</strong><span>PCB Art Studio, FileForge, Repodock and Skate Scape, with demos and source.</span><em>See projects →</em></a>
-      <a class="start-card" href="/downloads/"><strong>Desktop apps</strong><span>Windows builds of FileForge and Repodock from GitHub Releases.</span><em>Get downloads →</em></a>
+    <section id="work" aria-labelledby="work-title">
+      <div class="index-head">
+        <div>
+          <h2 id="work-title">What I've made so far</h2>
+          <p>Four projects. All of them are free, and the source is on GitHub.</p>
+        </div>
+        <a href="/projects/">All projects →</a>
+      </div>
+      <a class="row" href="/projects/pcb-art-studio/"><img src="/assets/screenshots/pcb-art-studio.webp" width="1920" height="1242" alt="" loading="lazy" decoding="async"><span class="row-text"><strong>PCB Art Studio</strong><span>Turns a picture or a sketch into a circuit board you can order. You draw on both sides in the browser and download the Gerber files for JLCPCB or PCBWay.</span></span><span class="type">Hardware</span></a>
+      <a class="row" href="/projects/fileforge/"><img src="/assets/screenshots/fileforge.webp" width="1180" height="985" alt="" loading="lazy" decoding="async"><span class="row-text"><strong>FileForge</strong><span>I got tired of converter sites full of ads that want your private PDFs. FileForge does the same jobs for PDFs, images, Office files and video, and the files stay on your device.</span></span><span class="type">File tools</span></a>
+      <a class="row" href="/projects/repodock/"><img src="/assets/repodock-dashboard.webp" width="1440" height="900" alt="" loading="lazy" decoding="async"><span class="row-text"><strong>Repodock</strong><span>For keeping several local projects running at once without a terminal for each. It clones a repo, suggests the run command and shows logs and ports in one window.</span></span><span class="type">Windows app</span></a>
+      <a class="row" href="/projects/skate-scape/"><img src="/assets/screenshots/skate-scape.webp" width="1440" height="900" alt="" loading="lazy" decoding="async"><span class="row-text"><strong>Skate Scape</strong><span>The one I made just for fun: an unofficial 3D skateboarding sandbox set in Gielinor that you play in the browser.</span></span><span class="type">Game</span></a>
+      <p class="work-shortcuts">Only need to convert a file? Go straight to the <a href="/tools/">free file tools</a>. The Windows builds are on the <a href="/downloads/">downloads page</a>.</p>
     </section>
 
-    <section id="work" aria-labelledby="work-title"><div class="index-head"><h2 id="work-title">Selected work</h2><a href="/projects/">All projects →</a></div>
-      <a class="row" href="/projects/pcb-art-studio/"><strong>PCB Art Studio</strong><span>Turn artwork into a board you can order.</span><span class="type">Hardware</span></a>
-      <a class="row" href="/projects/fileforge/"><strong>FileForge</strong><span>Edit PDFs and process images on your own device.</span><span class="type">Local tools</span></a>
-      <a class="row" href="/projects/repodock/"><strong>Repodock</strong><span>Launch local repositories from one Windows dashboard.</span><span class="type">Desktop</span></a>
-      <a class="row" href="/projects/skate-scape/"><strong>Skate Scape</strong><span>A 3D skateboarding sandbox you play in the browser.</span><span class="type">Game</span></a>
+    <section class="home-notes" aria-labelledby="now-title">
+      <div>
+        <h2 id="now-title">On my bench right now</h2>
+        <p>I'm ordering the first real boards made with PCB Art Studio, including an NFC business card you can tap with a phone. Next up is a PCB AIO Tool.</p>
+        <a class="text-link" href="/about/">What I'm working on →</a>
+      </div>
+      <div>
+        <h2 id="hello-title">Say hello</h2>
+        <p>Found a bug, have an idea, or made something with one of these? Send me an email.</p>
+        <a class="text-link" href="mailto:umut@alisoglu.com">umut@alisoglu.com</a>
+      </div>
     </section>
   </main>
   <site-footer></site-footer>

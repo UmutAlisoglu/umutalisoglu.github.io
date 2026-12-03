@@ -176,7 +176,7 @@ try {
   });
   await check('homepage shortcuts and the idea machine work', async () => {
     await page.goto(base); assert.equal(await page.locator('header nav a[href="/tools/"]').count(), 1);
-    assert.equal(await page.locator('.start-card').count(), 3);
+    assert.equal(await page.locator('.work-shortcuts a[href="/tools/"]').count(), 1);
     assert.equal(await page.locator('#work .row').count(), 4);
     for (const href of await page.locator('#work .row').evaluateAll(rows => rows.map(row => new URL(row.href).pathname))) assert.match(href, /^\/projects\//);
     await page.getByRole('link', { name: 'All projects →' }).click(); assert.equal(new URL(page.url()).pathname, '/projects/');
