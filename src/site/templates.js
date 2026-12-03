@@ -122,11 +122,11 @@ export function siteTemplates() {
         if (!isLightApp) {
           result = result.replace(/<body([^>]*)>/, (match, attrs) =>
             /class="/.test(attrs)
-              ? `<body${attrs.replace(/class="([^"]*)"/, 'class="$1 studio-dark"')}>`
-              : `<body class="studio-dark"${attrs}>`
+              ? `<body${attrs.replace(/class="([^"]*)"/, 'class="$1 studio-sky"')}>`
+              : `<body class="studio-sky"${attrs}>`
           );
         }
-        result = result.replace(/<meta name="theme-color" content="[^"]*">/, `<meta name="theme-color" content="${isLightApp ? '#f8f9fb' : '#0f1e3d'}">`);
+        result = result.replace(/<meta name="theme-color" content="[^"]*">/, `<meta name="theme-color" content="${isLightApp ? '#f8f9fb' : '#eaf2ff'}">`);
         // Every public page gets its own link preview card (scripts/render-og-images.mjs).
         const card = socialCard(path);
         if (card) {

@@ -1325,26 +1325,49 @@ html.js .tool-discovery[hidden] { display: block !important; }
 .site-menu-toggle[aria-expanded="true"] .menu-lines::after { top: 4.25px; transform: rotate(-45deg); }
 @media (prefers-reduced-motion: reduce) { .site-menu-toggle .menu-lines::before, .site-menu-toggle .menu-lines::after { transition: none; } }
 
-/* Blue and orange (2026-12-03): Umut's two favourite colours. Orange is the copper accent on the dark
-   portfolio pages; blue stays for links. Both pass 4.5:1 on the dark surfaces. */
-body.studio-dark {
-  --copper: #ff9a4d;
-  --copper-strong: #ff8a33;
-  --copper-tint: rgba(255, 154, 77, 0.12);
+/* Blue and orange (2026-12-03): Umut's two favourite colours. The portfolio pages are light sky blue
+   (body.studio-sky, set in templates.js) with orange outlines; links stay blue. Text colours pass 4.5:1. */
+body.studio-sky {
+  --paper: #eaf2ff;
+  --surface: #ffffff;
+  --raised: #f4f8ff;
+  --ink: #0e1b33;
+  --secondary: #3b4860;
+  --muted: #4f5c73;
+  --line: rgba(14, 27, 51, 0.10);
+  --line-strong: rgba(14, 27, 51, 0.18);
+  --accent: #2451d8;
+  --accent-ink: #1e44b8;
+  --tint: #e0ebff;
+  --tint-2: #d4e3ff;
+  --copper: #f28c38;
+  --copper-ink: #b4470c;
+  --shadow: 0 1px 2px rgba(14, 27, 51, 0.05);
+  --shadow-up: 0 10px 30px rgba(36, 81, 216, 0.10);
+  background: var(--paper) !important;
+  color: var(--ink);
 }
-body.studio-dark ::selection { background: var(--copper); color: #1a0f05; }
-body.studio-dark .button.primary {
-  background: var(--copper-strong) !important;
-  border-color: var(--copper-strong) !important;
+body.studio-sky .site-header-band { background: rgba(234, 242, 255, 0.88) !important; }
+body.studio-sky ::selection { background: var(--copper); color: #1a0f05; }
+body.studio-sky .button.primary {
+  background: var(--copper) !important;
+  border-color: var(--copper) !important;
   color: #1a0f05 !important;
   box-shadow: none !important;
 }
-body.studio-dark .button.primary:hover { background: var(--copper) !important; }
-body.studio-dark .copper { color: var(--copper); }
-body.studio-dark .current-marker { background: var(--copper) !important; }
-body.studio-dark #site-navigation > a[aria-current] { text-decoration: underline 2px var(--copper); text-underline-offset: 8px; }
-body.studio-dark .about-photo,
-body.studio-dark .kicker-photo { border-color: var(--copper) !important; }
-body.studio-dark .craft-section > header h2::after,
-body.studio-dark .index-head h2::after,
-body.studio-dark .personal-current h2::after { content: ""; display: block; width: 32px; height: 3px; margin-top: 10px; border-radius: 2px; background: var(--copper); }
+body.studio-sky .button.primary:hover { background: #f59a4f !important; }
+body.studio-sky .copper { color: var(--copper); }
+body.studio-sky .current-marker { background: var(--copper) !important; }
+body.studio-sky #site-navigation > a[aria-current] { text-decoration: underline 2px var(--copper); text-underline-offset: 8px; }
+body.studio-sky .about-photo,
+body.studio-sky .kicker-photo { border: 2px solid var(--copper) !important; }
+body.studio-sky .craft-section > header h2::after,
+body.studio-sky .index-head h2::after,
+body.studio-sky .personal-current h2::after { content: ""; display: block; width: 32px; height: 3px; margin-top: 10px; border-radius: 2px; background: var(--copper); }
+/* Orange outlines on the cards. */
+body.studio-sky .about-profile-links,
+body.studio-sky .premium-project,
+body.studio-sky .contact-card,
+body.studio-sky .feedback-panel,
+body.studio-sky .home-main .feature,
+body.studio-sky .home-notes > div { border: 1.5px solid var(--copper) !important; background: var(--surface) !important; box-shadow: var(--shadow-up) !important; }

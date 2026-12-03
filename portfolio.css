@@ -25,7 +25,7 @@
 
 .home-main .workbench {
   padding: clamp(14px, 2.2vw, 32px);
-  background: #0a1530;
+  background: #1f3a93;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -104,12 +104,12 @@
 
 /* Copper accents and a little motion on the project index (blue and orange, 2026-12-03). */
 .home-main .row { position: relative; }
-.home-main .row::before { content: ""; position: absolute; left: -12px; top: 18px; bottom: 18px; width: 3px; border-radius: 2px; background: var(--copper, #ff9a4d); opacity: 0; transition: opacity 150ms var(--ease); }
+.home-main .row::before { content: ""; position: absolute; left: -12px; top: 18px; bottom: 18px; width: 3px; border-radius: 2px; background: var(--copper, #f28c38); opacity: 0; transition: opacity 150ms var(--ease); }
 .home-main .row:hover::before, .home-main .row:focus-visible::before { opacity: 1; }
-.home-main .row .type { color: var(--copper, #ff9a4d); }
+.home-main .row .type { color: var(--copper-ink, #b4470c); }
 .home-main .row img { transition: transform 200ms var(--ease), border-color 200ms var(--ease); }
-.home-main .row:hover img { transform: scale(1.03); border-color: var(--copper, #ff9a4d); }
-.home-notes h2::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 10px; border-radius: 50%; background: var(--copper, #ff9a4d); vertical-align: middle; }
-.home-main .kicker { color: var(--copper, #ff9a4d); }
+.home-main .row:hover img { transform: scale(1.03); border-color: var(--copper, #f28c38); }
+.home-notes h2::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 10px; border-radius: 50%; background: var(--copper, #f28c38); vertical-align: middle; }
+.home-main .kicker { color: var(--copper-ink, #b4470c); }
 @media (prefers-reduced-motion: reduce) { .home-main .row img { transition: none; } .home-main .row:hover img { transform: none; } }
 @media (max-width: 860px) { .home-main .row::before { left: -8px; } }
