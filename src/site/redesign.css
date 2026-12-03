@@ -27,18 +27,18 @@
 
 body.studio-dark {
   color-scheme: dark;
-  --paper: #0b0c0f;
-  --surface: #121419;
-  --raised: #1a1d24;
+  --paper: #0f1e3d;
+  --surface: #16284d;
+  --raised: #1d325c;
   --ink: #f2f3f5;
-  --secondary: #a1a8b5;
-  --muted: #828a99;
-  --line: rgba(255, 255, 255, 0.08);
-  --line-strong: rgba(255, 255, 255, 0.17);
+  --secondary: #b3bccd;
+  --muted: #97a3ba;
+  --line: rgba(255, 255, 255, 0.10);
+  --line-strong: rgba(255, 255, 255, 0.20);
   --accent: #4d7cfe;
-  --accent-ink: #7aa0ff;
-  --tint: #171a21;
-  --tint-2: #1f232d;
+  --accent-ink: #8fb0ff;
+  --tint: #15264a;
+  --tint-2: #1b2f57;
   --shadow: none;
   --shadow-up: 0 16px 40px rgba(0, 0, 0, 0.45);
 }
@@ -71,7 +71,7 @@ body::before { display: none !important; }
   box-shadow: none !important;
   transition: background-color 160ms var(--ease), border-color 160ms var(--ease);
 }
-body.studio-dark .site-header-band { background: rgba(11, 12, 15, 0.86) !important; }
+body.studio-dark .site-header-band { background: rgba(15, 30, 61, 0.88) !important; }
 @supports (backdrop-filter: blur(14px)) {
   .site-header-band { backdrop-filter: blur(14px); }
 }

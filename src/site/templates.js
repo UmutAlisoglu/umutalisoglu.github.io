@@ -126,7 +126,7 @@ export function siteTemplates() {
               : `<body class="studio-dark"${attrs}>`
           );
         }
-        result = result.replace(/<meta name="theme-color" content="[^"]*">/, `<meta name="theme-color" content="${isLightApp ? '#f8f9fb' : '#0b0c0f'}">`);
+        result = result.replace(/<meta name="theme-color" content="[^"]*">/, `<meta name="theme-color" content="${isLightApp ? '#f8f9fb' : '#0f1e3d'}">`);
         // Every public page gets its own link preview card (scripts/render-og-images.mjs).
         const card = socialCard(path);
         if (card) {
