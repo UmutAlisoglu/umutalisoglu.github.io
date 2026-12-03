@@ -113,3 +113,4 @@
 .home-main .kicker { color: var(--copper-ink, #b4470c); }
 @media (prefers-reduced-motion: reduce) { .home-main .row img { transition: none; } .home-main .row:hover img { transform: none; } }
 @media (max-width: 860px) { .home-main .row::before { left: -8px; } }
+.home-notes a + a { margin-left: 18px; }
