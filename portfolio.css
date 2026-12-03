@@ -97,3 +97,7 @@
   .home-main .toolrow { justify-content: flex-start; }
   .story-actions .button { flex: 1 1 100%; justify-content: center; }
 }
+
+/* Small portrait next to the name in the hero. */
+.home-main .kicker { display: flex; align-items: center; gap: 12px; }
+.home-main .kicker-photo { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line-strong); object-fit: cover; }
