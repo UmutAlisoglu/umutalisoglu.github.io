@@ -27,18 +27,18 @@
 
 body.studio-dark {
   color-scheme: dark;
-  --paper: #0b0c0f;
-  --surface: #121419;
-  --raised: #1a1d24;
+  --paper: #0f1e3d;
+  --surface: #16284d;
+  --raised: #1d325c;
   --ink: #f2f3f5;
-  --secondary: #a1a8b5;
-  --muted: #828a99;
-  --line: rgba(255, 255, 255, 0.08);
-  --line-strong: rgba(255, 255, 255, 0.17);
+  --secondary: #b3bccd;
+  --muted: #97a3ba;
+  --line: rgba(255, 255, 255, 0.10);
+  --line-strong: rgba(255, 255, 255, 0.20);
   --accent: #4d7cfe;
-  --accent-ink: #7aa0ff;
-  --tint: #171a21;
-  --tint-2: #1f232d;
+  --accent-ink: #8fb0ff;
+  --tint: #15264a;
+  --tint-2: #1b2f57;
   --shadow: none;
   --shadow-up: 0 16px 40px rgba(0, 0, 0, 0.45);
 }
@@ -71,7 +71,7 @@ body::before { display: none !important; }
   box-shadow: none !important;
   transition: background-color 160ms var(--ease), border-color 160ms var(--ease);
 }
-body.studio-dark .site-header-band { background: rgba(11, 12, 15, 0.86) !important; }
+body.studio-dark .site-header-band { background: rgba(15, 30, 61, 0.88) !important; }
 @supports (backdrop-filter: blur(14px)) {
   .site-header-band { backdrop-filter: blur(14px); }
 }
@@ -1293,8 +1293,9 @@ body.studio-dark .frame-bar > span { color: var(--muted) !important; }
 form[data-empty="true"] button[type="submit"].primary,
 form[data-empty="true"] button[type="submit"].button { opacity: 0.7; }
 .about-intro h1 { margin-bottom: 18px !important; }
+.about-intro .premium-hero-copy + .premium-hero-copy { margin-top: 14px !important; }
+.about-photo { display: block; width: 88px; height: 88px; border-radius: 50%; object-fit: cover; border: 1px solid var(--line-strong); margin-bottom: 16px; }
 .download-monogram { font: 600 22px/1 var(--sans) !important; letter-spacing: -0.02em; }
-.home-main .row span:nth-child(2) { text-align: left; }
 
 /* Smoother feel (2026-12-02) */
 /* Phones: with JS on, start with the menu closed so the header does not shrink after load. */
@@ -1323,3 +1324,56 @@ html.js .tool-discovery[hidden] { display: block !important; }
 .site-menu-toggle[aria-expanded="true"] .menu-lines::before { top: 4.25px; transform: rotate(45deg); }
 .site-menu-toggle[aria-expanded="true"] .menu-lines::after { top: 4.25px; transform: rotate(-45deg); }
 @media (prefers-reduced-motion: reduce) { .site-menu-toggle .menu-lines::before, .site-menu-toggle .menu-lines::after { transition: none; } }
+
+/* Blue and orange (2026-12-03): Umut's two favourite colours. The portfolio pages are light sky blue
+   (body.studio-sky, set in templates.js) with orange outlines; links stay blue. Text colours pass 4.5:1. */
+body.studio-sky {
+  --paper: #eaf2ff;
+  --surface: #ffffff;
+  --raised: #f4f8ff;
+  --ink: #0e1b33;
+  --secondary: #3b4860;
+  --muted: #4f5c73;
+  --line: rgba(14, 27, 51, 0.10);
+  --line-strong: rgba(14, 27, 51, 0.18);
+  --accent: #2451d8;
+  --accent-ink: #1e44b8;
+  --tint: #e0ebff;
+  --tint-2: #d4e3ff;
+  --copper: #f28c38;
+  --copper-ink: #b4470c;
+  --shadow: 0 1px 2px rgba(14, 27, 51, 0.05);
+  --shadow-up: 0 10px 30px rgba(36, 81, 216, 0.10);
+  background: var(--paper) !important;
+  color: var(--ink);
+}
+body.studio-sky .site-header-band { background: rgba(234, 242, 255, 0.88) !important; }
+body.studio-sky ::selection { background: var(--copper); color: #1a0f05; }
+body.studio-sky .button.primary {
+  background: var(--copper) !important;
+  border-color: var(--copper) !important;
+  color: #1a0f05 !important;
+  box-shadow: none !important;
+}
+body.studio-sky .button.primary:hover { background: #f59a4f !important; }
+body.studio-sky .copper { color: var(--copper); }
+body.studio-sky .current-marker { background: var(--copper) !important; }
+body.studio-sky #site-navigation > a[aria-current] { text-decoration: underline 2px var(--copper); text-underline-offset: 8px; }
+body.studio-sky .about-photo,
+body.studio-sky .kicker-photo { border: 2px solid var(--copper) !important; }
+body.studio-sky .craft-section > header h2::after,
+body.studio-sky .index-head h2::after,
+body.studio-sky .personal-current h2::after { content: ""; display: block; width: 32px; height: 3px; margin-top: 10px; border-radius: 2px; background: var(--copper); }
+/* Orange outlines on the cards. */
+body.studio-sky .about-profile-links,
+body.studio-sky .premium-project,
+body.studio-sky .contact-card,
+body.studio-sky .feedback-panel,
+body.studio-sky .home-main .feature,
+body.studio-sky .home-notes > div { border: 1.5px solid var(--copper) !important; background: var(--surface) !important; box-shadow: var(--shadow-up) !important; }
+body.studio-sky .tool-category-filters button[aria-pressed="true"] { background: var(--accent) !important; color: #fff !important; border-color: var(--accent) !important; }
+body.studio-sky .tool-category-filters button:not([aria-pressed="true"]):hover { border-color: var(--copper) !important; }
+body.studio-sky .task-card:hover,
+body.studio-sky .tool-nav a:hover,
+body.studio-sky .start-card:hover { border-color: var(--copper) !important; }
+body.studio-sky .tool-nav a[aria-current] { border-color: var(--copper) !important; background: #fff7f0 !important; }

@@ -20,31 +20,31 @@
 <body>
   <site-header></site-header>
   <main id="main" class="wrap project-page"><div class="breadcrumbs"><a href="/projects/">Projects</a><span aria-hidden="true">/</span><span>Repodock</span></div>
-    <section class="project-hero repodock-hero"><div><p class="eyebrow">Build notes · Windows app · MIT</p><h1>Repodock</h1><p>A local dashboard for builders who juggle several repositories. Clone GitHub projects, review detected commands, manage processes, and stream live logs from one window.</p><p class="spec-line">Python · WebView2 · Process lifecycle · MIT license</p><div class="hero-actions"><a class="button primary" href="#download">Download Repodock</a><a class="quiet-link" href="https://github.com/UmutAlisoglu/repodock">Source code</a></div></div><figure class="project-screenshot"><div class="frame-bar"><span class="window-dots"><i></i><i></i><i></i></span><span>repodock / dashboard</span></div><a href="/assets/repodock-dashboard.png" aria-label="Open the Repodock dashboard screenshot at full size"><img src="/assets/repodock-dashboard.webp" width="1440" height="900" alt="Repodock dashboard with project cards and local run controls"></a><figcaption>Repodock dashboard. Open the image for full size.</figcaption></figure></section>
+    <section class="project-hero repodock-hero"><div><p class="eyebrow">Windows app · MIT</p><h1>Repodock</h1><p>One window for all the projects I run on my computer. Paste a GitHub link, check the suggested commands, then start, stop and watch every project from its own card.</p><p class="spec-line">Python · WebView2 · Process lifecycle · MIT license</p><div class="hero-actions"><a class="button primary" href="#download">Download Repodock</a><a class="quiet-link" href="https://github.com/UmutAlisoglu/repodock">Source code</a></div></div><figure class="project-screenshot"><div class="frame-bar"><span class="window-dots"><i></i><i></i><i></i></span><span>repodock / dashboard</span></div><a href="/assets/repodock-dashboard.png" aria-label="Open the Repodock dashboard screenshot at full size"><img src="/assets/repodock-dashboard.webp" width="1440" height="900" alt="Repodock dashboard with project cards and local run controls"></a><figcaption>Repodock dashboard. Open the image for full size.</figcaption></figure></section>
     <div class="project-facts"><span><strong>Current release</strong>v0.3.0 · 27 Oct 2026</span><span><strong>Windows downloads</strong>Installer or portable ZIP</span><span><strong>Source</strong>Public · MIT licence</span></div>
     <section class="product-fit" aria-label="Is Repodock right for you?"><article><p class="eyebrow">Who it is for</p><h2>Working with several local repos</h2><p>You have several repositories and want their commands, processes, ports and logs together. Repodock reduces terminal juggling once each project’s requirements are understood.</p></article><article><p class="eyebrow">Where it has limits</p><h2>Setup still takes project knowledge</h2><p>Command detection is a starting guess. Unusual repositories, databases, API keys and incompatible runtime versions can need manual setup. Review commands before running code from a repository.</p><a href="https://github.com/UmutAlisoglu/repodock#readme">Read supported project types &amp; setup →</a></article></section><product-demo data-app="repodock"></product-demo>
-    <section class="story-section"><div><p class="eyebrow">The idea</p><h2>From a repository to a running project</h2></div><div><h3>Why this project exists</h3><p>Repodock bridges the gap between cloning a GitHub repo and keeping it running alongside five other local projects. Paste a repo URL or username, inspect the detected commands, and launch it from one card.</p><h3>Visible controls, no blind execution</h3><p>Auto-running untrusted repos is risky, so Repodock treats command detection as an inspectable draft. You review setup and run commands before starting, and every running process exposes live stdout/stderr, bound port links, and CPU and RAM usage.</p></div></section>
+    <section class="story-section"><div><p class="eyebrow">Why I built it</p><h2>Too many terminals open</h2></div><div><p>With several local projects running at once, I always had a terminal window for each one and lost track of what ran where. Repodock puts them all in one place: clone a repo, start it from a card, and see its logs, port and memory use.</p><h3>Nothing runs without you</h3><p>Running code from a stranger's repository blindly is risky, so Repodock only suggests commands. You check them first, and you can always see what each project is doing.</p></div></section>
     <section class="build-breakdown" aria-labelledby="repodock-architecture-title">
       <header>
-        <p class="eyebrow">Under the hood</p>
-        <h2 id="repodock-architecture-title">Managing local processes on Windows</h2>
-        <p>Running arbitrary developer toolchains cleanly on Windows requires reliable child-process trees, environment isolation, and graceful tray shutdown.</p>
+        <p class="eyebrow">How it works</p>
+        <h2 id="repodock-architecture-title">Keeping projects running on Windows</h2>
+        <p>Starting and stopping many projects cleanly on Windows took more care than I expected. Here's how Repodock handles it.</p>
       </header>
       <div class="breakdown-list">
         <div class="breakdown-row">
-          <p class="eyebrow">Command detection</p>
-          <h3>Inspecting repo manifests safely</h3>
-          <p>Scans cloned repositories (package.json scripts, Python entrypoints, virtualenvs) to propose setup and run commands. Hardened against malformed metadata and editable before execution.</p>
+          <p class="eyebrow">Commands</p>
+          <h3>It suggests, you decide</h3>
+          <p>Repodock reads package.json scripts, Python entry points and virtual environments to suggest setup and run commands. You can edit every command before anything starts.</p>
         </div>
         <div class="breakdown-row">
-          <p class="eyebrow">Process telemetry</p>
-          <h3>Live logs, ports, and resource tracking</h3>
-          <p>Spawns each project with per-app environment variables and port overrides, streams output into per-card log buffers, and polls CPU, memory, and uptime while keeping apps alive in the system tray.</p>
+          <p class="eyebrow">Live view</p>
+          <h3>Logs, ports and memory per project</h3>
+          <p>Each project gets its own settings and port, a live log, and CPU and memory figures. Projects keep running in the system tray when you close the window.</p>
         </div>
         <div class="breakdown-row">
-          <p class="eyebrow">Packaging</p>
-          <h3>WebView2 shell with browser fallback</h3>
-          <p>Ships as a 15.8 MB Windows installer or portable ZIP with no separate Python install required, rendering the local UI in Edge WebView2 and falling back cleanly to the default browser when needed.</p>
+          <p class="eyebrow">Install</p>
+          <h3>A small download</h3>
+          <p>A 15.8 MB installer or a portable ZIP, with no separate Python install needed. If Edge WebView2 is missing, it opens in your normal browser instead.</p>
         </div>
       </div>
     </section>

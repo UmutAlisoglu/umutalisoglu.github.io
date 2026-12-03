@@ -21,30 +21,30 @@
   <site-header></site-header>
   <main id="main" class="wrap project-page">
   <div class="breadcrumbs"><a href="/projects/">Projects</a><span aria-hidden="true">/</span><span>Skate Scape</span></div>
-  <section class="project-hero"><div><p class="eyebrow">Lab build · 3D browser game</p><h1>Skate Scape</h1><p>An unofficial fan-made 3D skateboarding sandbox set in Gielinor, built around fluid movement, flip tricks, grinds, combos, and session markers.</p><p class="spec-line">WebGL / 3D · Custom physics · Gamepad API · Local cache</p><div class="hero-actions game-launch"><a class="button primary" href="/skate-scape/">Play Skate Scape</a><a class="quiet-link" href="https://github.com/UmutAlisoglu/skate-scape">Code and issues</a></div></div><figure class="project-screenshot real-game-shot"><a href="/skate-scape/" aria-label="Play Skate Scape"><img src="/assets/screenshots/skate-scape.webp" width="1440" height="900" alt="Actual Skate Scape gameplay in Lumbridge’s castle courtyard" loading="lazy"></a><figcaption>Actual gameplay. Skate Scape is an unofficial fan project.</figcaption></figure></section>
+  <section class="project-hero"><div><p class="eyebrow">Just for fun · 3D browser game</p><h1>Skate Scape</h1><p>The one I made for fun: an unofficial fan-made skateboarding sandbox set in Gielinor. Ollie, flip, grind and chain combos right in your browser.</p><p class="spec-line">WebGL / 3D · Custom physics · Gamepad API · Local cache</p><div class="hero-actions game-launch"><a class="button primary" href="/skate-scape/">Play Skate Scape</a><a class="quiet-link" href="https://github.com/UmutAlisoglu/skate-scape">Code and issues</a></div></div><figure class="project-screenshot real-game-shot"><a href="/skate-scape/" aria-label="Play Skate Scape"><img src="/assets/screenshots/skate-scape.webp" width="1440" height="900" alt="Actual Skate Scape gameplay in Lumbridge’s castle courtyard" loading="lazy"></a><figcaption>Actual gameplay. Skate Scape is an unofficial fan project.</figcaption></figure></section>
   <div class="project-facts"><span><strong>Play with</strong>Keyboard or a standard gamepad</span><span><strong>First visit</strong>About 95 MB of game data</span><span><strong>Status</strong>Unofficial fan project</span></div>
   <section class="story-section"><div><p class="eyebrow">The idea</p><h2>Skateboarding in Gielinor</h2></div><div><h3>How it plays</h3><p>Skate Scape combines an open 3D world with flips, grabs, grinds, manuals, and trick combinations. Drop obstacles, set a session marker, try challenges, and find a new line across Lumbridge and beyond.</p><h3>Room to explore</h3><p>Free skating sits alongside bite-sized challenges, so you can chase a combo goal or explore familiar landmarks on a skateboard. The game lives in its own repository as an open fan experiment.</p><p>It is an unofficial fan project. <a class="text-link" href="https://github.com/UmutAlisoglu/skate-scape/blob/main/NOTICE.md">Credits and notices</a></p></div></section>
   <section class="build-breakdown" aria-labelledby="skate-architecture-title">
     <header>
-      <p class="eyebrow">Under the hood</p>
+      <p class="eyebrow">How it works</p>
       <h2 id="skate-architecture-title">Turning classic world data into a skatepark</h2>
-      <p>Built as a pure browser experiment, streaming open-source world assets directly into a real-time 3D skate physics loop.</p>
+      <p>A browser experiment: it loads open-source world data and turns it into a place you can skate.</p>
     </header>
     <div class="breakdown-list">
       <div class="breakdown-row">
         <p class="eyebrow">World data</p>
         <h3>Client-side streaming and local cache</h3>
-        <p>Fetches about 95 MB of open 2009scape world data on first run, builds renderable 3D terrain and castle geometry on the client, and caches it locally in browser storage for faster repeat sessions.</p>
+        <p>On the first visit it downloads about 95 MB of open 2009scape world data, builds the 3D terrain and castles on your computer, and keeps them so the next visit loads faster.</p>
       </div>
       <div class="breakdown-row">
         <p class="eyebrow">Skate physics</p>
         <h3>Momentum, manuals, and combo chains</h3>
-        <p>Tuned around charged ollies, air flips and grabs, rail and ledge grinds, reverts, and drop-in session markers to stay responsive over uneven classic tile terrain.</p>
+        <p>I tuned charged ollies, flips, grabs, grinds and reverts so they still feel responsive on the uneven ground of the old tile world.</p>
       </div>
       <div class="breakdown-row">
         <p class="eyebrow">Controls</p>
         <h3>Keyboard and native Gamepad API</h3>
-        <p>Supports both desktop keyboard controls and standard console controllers via the browser Gamepad API, paired with instant teleporting and placeable ramps.</p>
+        <p>Play with a keyboard or a normal game controller. You can teleport around the map and place your own ramps.</p>
       </div>
     </div>
   </section>
