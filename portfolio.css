@@ -101,3 +101,15 @@
 /* Small portrait next to the name in the hero. */
 .home-main .kicker { display: flex; align-items: center; gap: 12px; }
 .home-main .kicker-photo { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line-strong); object-fit: cover; }
+
+/* Copper accents and a little motion on the project index (blue and orange, 2026-12-03). */
+.home-main .row { position: relative; }
+.home-main .row::before { content: ""; position: absolute; left: -12px; top: 18px; bottom: 18px; width: 3px; border-radius: 2px; background: var(--copper, #ff9a4d); opacity: 0; transition: opacity 150ms var(--ease); }
+.home-main .row:hover::before, .home-main .row:focus-visible::before { opacity: 1; }
+.home-main .row .type { color: var(--copper, #ff9a4d); }
+.home-main .row img { transition: transform 200ms var(--ease), border-color 200ms var(--ease); }
+.home-main .row:hover img { transform: scale(1.03); border-color: var(--copper, #ff9a4d); }
+.home-notes h2::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 10px; border-radius: 50%; background: var(--copper, #ff9a4d); vertical-align: middle; }
+.home-main .kicker { color: var(--copper, #ff9a4d); }
+@media (prefers-reduced-motion: reduce) { .home-main .row img { transition: none; } .home-main .row:hover img { transform: none; } }
+@media (max-width: 860px) { .home-main .row::before { left: -8px; } }

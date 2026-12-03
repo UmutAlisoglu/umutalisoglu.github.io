@@ -1324,3 +1324,27 @@ html.js .tool-discovery[hidden] { display: block !important; }
 .site-menu-toggle[aria-expanded="true"] .menu-lines::before { top: 4.25px; transform: rotate(45deg); }
 .site-menu-toggle[aria-expanded="true"] .menu-lines::after { top: 4.25px; transform: rotate(-45deg); }
 @media (prefers-reduced-motion: reduce) { .site-menu-toggle .menu-lines::before, .site-menu-toggle .menu-lines::after { transition: none; } }
+
+/* Blue and orange (2026-12-03): Umut's two favourite colours. Orange is the copper accent on the dark
+   portfolio pages; blue stays for links. Both pass 4.5:1 on the dark surfaces. */
+body.studio-dark {
+  --copper: #ff9a4d;
+  --copper-strong: #ff8a33;
+  --copper-tint: rgba(255, 154, 77, 0.12);
+}
+body.studio-dark ::selection { background: var(--copper); color: #1a0f05; }
+body.studio-dark .button.primary {
+  background: var(--copper-strong) !important;
+  border-color: var(--copper-strong) !important;
+  color: #1a0f05 !important;
+  box-shadow: none !important;
+}
+body.studio-dark .button.primary:hover { background: var(--copper) !important; }
+body.studio-dark .copper { color: var(--copper); }
+body.studio-dark .current-marker { background: var(--copper) !important; }
+body.studio-dark #site-navigation > a[aria-current] { text-decoration: underline 2px var(--copper); text-underline-offset: 8px; }
+body.studio-dark .about-photo,
+body.studio-dark .kicker-photo { border-color: var(--copper) !important; }
+body.studio-dark .craft-section > header h2::after,
+body.studio-dark .index-head h2::after,
+body.studio-dark .personal-current h2::after { content: ""; display: block; width: 32px; height: 3px; margin-top: 10px; border-radius: 2px; background: var(--copper); }
