@@ -25,24 +25,24 @@
 
 .home-main .workbench {
   padding: clamp(14px, 2.2vw, 32px);
-  background: #1f3a93;
+  background: #dbe8ff;
   display: flex;
   flex-direction: column;
   justify-content: center;
   gap: 10px;
 }
-.home-main .panel { background: #e2e8fa; color: #192752; border-radius: 10px; padding: 12px; }
+.home-main .panel { background: #ffffff; color: #192752; box-shadow: 0 8px 24px rgba(36, 81, 216, 0.10); border-radius: 10px; padding: 12px; }
 .home-main .plate-label { display: flex; justify-content: space-between; margin-bottom: 8px; font: 500 12px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .06em; }
 .home-main .panel canvas { display: block; width: 100%; height: auto; touch-action: none; border-radius: 10px; cursor: crosshair; }
 .home-main .toolrow { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .home-main .toolrow select,
 .home-main .toolrow button { font: inherit; font-size: 14px; color: #192752; background: #fff; border: 1px solid #9faaca; padding: 7px 12px; border-radius: 8px; cursor: pointer; }
 .home-main .toolrow select { max-width: 100%; }
-.home-main .toolrow #save { background: #192d8f; border-color: #192d8f; color: #fff; }
+.home-main .toolrow #save { background: #2451d8; border-color: #2451d8; color: #fff; }
 .home-main .toolrow button:disabled { opacity: .55; cursor: default; }
 .home-main .toolrow :focus-visible,
-.home-main .panel canvas:focus-visible { outline: 3px solid #7aa0ff; outline-offset: 3px; }
-.home-main .hint { margin: 0; font-size: 14px; line-height: 1.45; color: #d6def8; }
+.home-main .panel canvas:focus-visible { outline: 3px solid #f28c38; outline-offset: 3px; }
+.home-main .hint { margin: 0; font-size: 14px; line-height: 1.45; color: #3b4860; }
 .home-main .hint:empty { display: none; }
 
 /* Project index: one left edge for heading, intro, titles and descriptions. */

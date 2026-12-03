@@ -45,12 +45,12 @@ function loadPreset(name){
  draw()
 }
 function draw(){
- ctx.fillStyle='#182a60';ctx.fillRect(0,0,840,510);
+ ctx.fillStyle='#2a56d6';ctx.fillRect(0,0,840,510);
 
- for(const x of [26,814])for(const y of [26,484]){ctx.beginPath();ctx.arc(x,y,8,0,Math.PI*2);ctx.fillStyle='#0c152d';ctx.fill()}
+ for(const x of [26,814])for(const y of [26,484]){ctx.beginPath();ctx.arc(x,y,8,0,Math.PI*2);ctx.fillStyle='#173aa0';ctx.fill()}
  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
    const filled=pixels[y*cols+x];
-   ctx.fillStyle=filled?'#f7bf83':'#394775';
+   ctx.fillStyle=filled?'#ffc68f':'#4b72e4';
    if(filled)ctx.fillRect(left+x*pitch+1,topY+y*pitch+1,11,11);
    else ctx.fillRect(left+x*pitch+6,topY+y*pitch+6,2,2);
  }
