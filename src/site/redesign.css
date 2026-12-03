@@ -1280,7 +1280,7 @@ progress { accent-color: var(--accent); height: 6px; border-radius: 4px; }
 
 /* Tool pages: related tools sit after the guide and FAQ. */
 .dedicated-tool .more-tools { margin-top: 56px; }
-.dedicated-tool .more-tools > aside { border-top: 1px solid var(--line); padding-top: 24px; }
+.dedicated-tool .more-tools > aside, .dedicated-tool .more-tools > nav { border-top: 1px solid var(--line); padding-top: 24px; }
 .dedicated-tool .more-tools + .privacy-strip { margin-top: 40px; }
 .limit-note p { color: var(--secondary) !important; }
 .limit-note .note-pin { color: var(--accent) !important; }
@@ -1292,6 +1292,13 @@ body.studio-dark .frame-bar > span { color: var(--muted) !important; }
 .project-label { font-size: 11px !important; }
 form[data-empty="true"] button[type="submit"].primary,
 form[data-empty="true"] button[type="submit"].button { opacity: 0.7; }
+/* About "On the bench": inline links match the sentence size, text a little larger (2026-12-03 audit). */
+.current-project { font-size: 15px !important; }
+.current-project .text-link { font-size: inherit !important; }
+.current-project small { font-size: 11px !important; }
+/* Orange buttons lose contrast when faded, so the empty state uses a pale orange fill instead (2026-12-03 audit). */
+body.studio-sky form[data-empty="true"] button[type="submit"].primary,
+body.studio-sky form[data-empty="true"] button[type="submit"].button { opacity: 1; background: #fcdcc0 !important; border-color: #fcdcc0 !important; color: #5a3413 !important; box-shadow: none !important; }
 .about-intro h1 { margin-bottom: 18px !important; }
 .about-intro .premium-hero-copy + .premium-hero-copy { margin-top: 14px !important; }
 .about-photo { display: block; width: 88px; height: 88px; border-radius: 50%; object-fit: cover; border: 1px solid var(--line-strong); margin-bottom: 16px; }

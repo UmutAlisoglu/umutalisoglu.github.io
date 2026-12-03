@@ -74,6 +74,7 @@
 .home-main .row .type { font: 400 12px/1.4 var(--mono); color: var(--muted); }
 .work-shortcuts { margin: 18px 0 0; color: var(--secondary); line-height: 1.6; }
 .work-shortcuts a, .home-notes a { color: var(--accent-ink); }
+.work-shortcuts a { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 
 /* Closing notes */
 .home-notes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 64px; }

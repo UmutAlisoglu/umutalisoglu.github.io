@@ -294,3 +294,8 @@
 .pcb-segment button:disabled { opacity:.45; cursor:not-allowed; }
 @media (max-width:560px) { .pcb-draw-actions button.is-primary { margin-left:0; } }
 .pcb-brush-size:has(input:disabled) { opacity:.5; }
+
+/* Reserve room for the size presets and hide the unsized canvas until the studio script fills them in, so nothing jumps on load (2026-12-03 audit). */
+html.js .pcb-presets:empty { min-height:161px; }
+@media (max-width:520px) { html.js .pcb-presets:empty { min-height:245px; } }
+.pcb-studio:not(.is-ready) #pcb-preview { visibility:hidden; }
