@@ -1,9 +1,9 @@
 // Settings shared by the page and the card generator (kept small so the page loads fast).
 export const DEFAULTS = {
-  first: 'umut',
-  last: 'alisoglu',
-  dot: true,
-  monogram: 'u.',
+  first: 'Umut',
+  last: 'Alisoglu',
+  dot: false,
+  monogram: 'UA',
   rows: [
     { icon: 'mail', text: 'umut@alisoglu.com' },
     { icon: 'globe', text: 'alisoglu.com' },

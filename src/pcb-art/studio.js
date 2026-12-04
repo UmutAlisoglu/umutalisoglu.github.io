@@ -1667,6 +1667,16 @@ function drawIcon(ctx, name, x, y, size, color) {
  * It is laid out like a real board: a QFN chip on a hatched copper pour, routed traces with vias,
  * gold edge fingers, fiducials, passives with reference designators and contact rows with icons.
  */
+/** The site's logo mark (assets/monogram.svg): U and A in one stroke, plus the A's crossbar. size = the 64-unit tile's width in mm. */
+function drawLogoMark(ctx, cx, cy, size, ink) {
+  const k = size / 64;
+  ctx.save(); ctx.translate(cx - 32 * k, cy - 32 * k); ctx.scale(k, k);
+  ctx.strokeStyle = ink; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 6.5;
+  ctx.beginPath(); ctx.moveTo(13, 16); ctx.lineTo(13, 34); ctx.arc(22.5, 34, 9.5, Math.PI, 0, true); ctx.lineTo(32, 30); ctx.arc(41.5, 30, 9.5, Math.PI, Math.PI * 2, false); ctx.lineTo(51, 48); ctx.stroke();
+  ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(35.5, 38.5); ctx.lineTo(47.5, 38.5); ctx.stroke();
+  ctx.restore();
+}
+
 function sampleArtwork() {
   const mm = 20, canvas = document.createElement('canvas'); canvas.width = 85 * mm; canvas.height = 55 * mm;
   const ctx = canvas.getContext('2d');
@@ -1709,7 +1719,7 @@ function sampleArtwork() {
     rect(cx + o - 0.25, cy - body / 2 - 0.4, 0.5, 1.3, METAL, 0.2); rect(cx + o - 0.25, cy + body / 2 - 0.9, 0.5, 1.3, METAL, 0.2);
   }
   rect(cx - 2.9, cy - 2.9, 5.8, 5.8, METAL, 0.7);
-  text('u.', cx, cy + 1.45, `800 4.2px ${sans}`, BOARD, 0, 'center');
+  drawLogoMark(ctx, cx, cy, 6.6, BOARD);
   // Silkscreen corner marks, pin-one dot and designator.
   ctx.strokeStyle = SILK; ctx.lineWidth = 0.2;
   const half = body / 2 + 0.9;
@@ -1732,9 +1742,8 @@ function sampleArtwork() {
   // Monogram pad with castellated edges, wordmark and tagline.
   rect(5.6, 5.6, 11.6, 11.6, METAL, 2.6);
   for (let i = 0; i < 3; i++) for (const [x, y] of [[8.6 + i * 2.8, 5.6], [8.6 + i * 2.8, 17.2], [5.6, 8.6 + i * 2.8], [17.2, 8.6 + i * 2.8]]) dot(x, y, 0.45, BOARD);
-  text('u.', 11.5, 14.6, `800 9px ${sans}`, BOARD, 0, 'center');
-  const name = text('umut alisoglu', 20.6, 12.4, `700 5.9px ${sans}`, SILK, -0.05, 'left', 32.5);
-  text('.', 20.6 + name + 0.1, 12.4, `700 5.9px ${sans}`, METAL);
+  drawLogoMark(ctx, 11.4, 11.4, 12, BOARD);
+  text('Umut Alisoglu', 20.6, 12.4, `700 5.6px ${sans}`, SILK, -0.05, 'left', 32.5);
   text('SOFTWARE  •  TOOLS  •  HARDWARE', 20.8, 16.6, `700 1.95px ${sans}`, SILK, 0.3, 'left', 33);
 
   // Contact rows: an icon on a small metal plate, then the address.
@@ -1782,7 +1791,7 @@ function sampleBack() {
   for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2, r = 11.2; ctx.fillStyle = METAL; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 0.42, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = BOARD; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 0.16, 0, Math.PI * 2); ctx.fill(); }
   ctx.fillStyle = METAL; ctx.beginPath(); ctx.roundRect(cx - 9, cy - 9, 18, 18, 4.4); ctx.fill();
   ctx.textAlign = 'center';
-  ctx.fillStyle = BOARD; ctx.font = `800 13.5px ${sans}`; ctx.fillText('u.', cx + 0.3, cy + 4.6);
+  drawLogoMark(ctx, cx, cy, 19, BOARD);
   const text = makeText(ctx);
   text('alisoglu.com', cx, 45.4, `700 4.2px ${sans}`, SILK, 0.1, 'center', 40);
   text('MADE WITH PCB ART STUDIO  •  STAYS ON YOUR DEVICE', cx, 49.8, `700 1.7px ${sans}`, SILK, 0.35, 'center', 60);

@@ -2,7 +2,7 @@
 // Run after changing page titles or src/site/social-cards.js: node scripts/render-og-images.mjs
 // The PNGs are committed, so the website build does not need a browser.
 import { chromium } from 'playwright';
-import { mkdir, readFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile } from 'node:fs/promises';
 import { socialCard, socialCardPaths, OG_WIDTH, OG_HEIGHT } from '../src/site/social-cards.js';
 import { allToolPages } from '../src/site/tool-catalog.js';
 
@@ -62,7 +62,7 @@ const css = `
 *{box-sizing:border-box}html,body{margin:0}
 body{width:${OG_WIDTH}px;height:${OG_HEIGHT}px;overflow:hidden;font-family:Inter,'Segoe UI',Arial,sans-serif;color:#0e1b33;background:#eaf2ff}
 .card{position:relative;width:100%;height:100%;padding:52px 64px;background:#eaf2ff}
-.brand{display:flex;align-items:center;gap:14px;font-size:22px;font-weight:500;letter-spacing:0;color:#0e1b33}
+.brand{display:flex;align-items:center;gap:14px;font-size:23px;font-weight:500;letter-spacing:-.015em;color:#0e1b33}
 .mono-img{width:42px;height:42px;display:block;border-radius:10px}
 .monogram-big-img{width:240px;height:240px;display:block}
 .domain{position:absolute;top:64px;right:64px;font-size:17px;color:#4f5c73}
@@ -117,7 +117,7 @@ async function html(card) {
   const long = !home && (card.title.length + card.em.length > 34);
   const heading = home ? escape(card.title) : `${escape(card.title)}<em>${escape(card.em)}</em>`;
   return `<!doctype html><meta charset="utf-8"><style>${css}</style><div class="card${home ? ' home' : ''}${long ? ' long' : ''}">
-<div class="brand"><img class="mono-img" src="${monogramSvgSrc}" width="42" height="42" alt="">umut alisoglu</div><div class="domain">alisoglu.com</div>
+<div class="brand"><img class="mono-img" src="${monogramSvgSrc}" width="42" height="42" alt=""><span>Umut <b style="font-weight:700">Alisoglu</b></span></div><div class="domain">alisoglu.com</div>
 <div class="text"><p class="eyebrow">${escape(card.eyebrow)}</p><h1>${heading}</h1><p class="subtitle">${escape(home ? card.em : card.subtitle)}</p></div>
 ${home ? `<img class="portrait" src="${portraitSrc}" alt="">` : `<div class="visual">${await visual(card)}</div>`}
 <div class="chips">${card.chips.map(chip => `<span>${escape(chip)}</span>`).join('')}</div></div>`;
@@ -136,4 +136,6 @@ try {
     await page.screenshot({ path: card.file, clip: { x: 0, y: 0, width: OG_WIDTH, height: OG_HEIGHT } });
   }
 } finally { await browser.close(); }
+// Older static pages point at assets/social-card.png before templates swap in their own card; keep it the home card.
+await copyFile('assets/og/home.png', 'assets/social-card.png');
 console.log(`Rendered ${socialCardPaths.length} link preview cards into assets/og/.`);
