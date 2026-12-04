@@ -92,7 +92,7 @@ The workspace keeps files and results in memory. Download what you need before l
 
 Background removal uses the bundled U2NETP model. OCR supports English, German and Turkish; its output is editable text, not a searchable PDF. Browser tools and the Windows app have different capabilities. More detail is on the [project page](https://alisoglu.com/projects/fileforge/) and [privacy page](https://alisoglu.com/privacy/).
 
-The contact form prepares a draft locally. Visitors review and send it through their own email app or GitHub. The idea machine also works locally and just puts a starting brief together.
+The contact form prepares a draft locally. Visitors review and send it through their own email app or GitHub.
 
 ## Browser checks
 
