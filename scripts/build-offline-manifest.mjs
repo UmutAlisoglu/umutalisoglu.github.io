@@ -29,7 +29,7 @@ const definitions = [
 const descriptors = [];
 for (const path of files.sort()) {
   const rel = relative(root, path).replaceAll('\\', '/');
-  if (/^(?:skate-scape|showcase)\//.test(rel) || /^(?:sw\.js|offline-manifest\.json)$/.test(rel)) continue;
+  if (/^(?:skate-scape|showcase|idea-machine)\//.test(rel) || /^(?:sw\.js|offline-manifest\.json)$/.test(rel)) continue;
   // Personal-site screenshots are not required by the offline file tools.
   // Link preview cards are for social sites and search engines only.
   if (/^assets\/og\//.test(rel)) continue;

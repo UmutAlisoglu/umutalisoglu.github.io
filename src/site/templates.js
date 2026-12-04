@@ -14,7 +14,7 @@ export { toolPages } from './tool-catalog.js';
 export const sitePaths = [
   '/', '/tools/', '/tools/fileforge/', '/tools/workspace/', ...allToolPages.map(tool => `/tools/${tool.slug}/`),
   '/projects/', '/projects/fileforge/', '/projects/repodock/', '/projects/pcb-art-studio/', '/projects/pcb-art-studio/nfc-card/', '/projects/skate-scape/',
-  '/games/', '/downloads/', '/privacy/', '/contact/', '/idea-machine/', '/about/',
+  '/games/', '/downloads/', '/privacy/', '/contact/', '/about/',
 ];
 export const retiredPaths = ['/tools/product-kit/'];
 
