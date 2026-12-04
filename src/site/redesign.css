@@ -1384,3 +1384,27 @@ body.studio-sky .task-card:hover,
 body.studio-sky .tool-nav a:hover,
 body.studio-sky .start-card:hover { border-color: var(--copper) !important; }
 body.studio-sky .tool-nav a[aria-current] { border-color: var(--copper) !important; background: #fff7f0 !important; }
+
+/* Design review 2026-12-04 */
+/* Related tools: the old global `nav { display: flex }` rule in styles.css put the label beside the grid
+   once the sidebar became a <nav>. Label on top, grid full width. */
+.dedicated-tool .more-tools > nav { display: block !important; gap: 0; font-size: inherit; }
+.dedicated-tool .more-tools .advanced-sidebar > p,
+body[data-fileforge-tool] .dedicated-tool .more-tools .tool-sidebar::before { margin: 0 0 14px; font: 600 16px/1.3 var(--sans); letter-spacing: -.01em; color: var(--ink); }
+.dedicated-tool .more-tools .desktop-tip { margin-top: 20px; }
+
+/* Home: links in the note cards wrap without a stray indent on phones. */
+.home-notes a + a { margin-left: 0; }
+.home-notes .text-link { display: inline-block; margin: 0 18px 6px 0; }
+@media (min-width: 600px) {
+  .home-main .toolrow { justify-content: flex-start; }
+  .home-main .toolrow #save { margin-left: auto; }
+}
+
+/* Footer: a keyboard shortcut means nothing on a phone. */
+@media (max-width: 640px), (pointer: coarse) { .footer-shortcut kbd { display: none; } }
+
+/* About: "On the bench" lines up with "How I like to build" and has one divider above "Say hello". */
+.personal-about-page .personal-current { grid-template-columns: minmax(0, .85fr) minmax(0, 1.35fr); gap: 48px; align-items: start; padding: 48px 0 24px; margin: 0; border-top: 1px solid var(--line); border-bottom: 0; }
+.personal-about-page .personal-contact { margin-top: 0; }
+@media (max-width: 760px) { .personal-about-page .personal-current { grid-template-columns: 1fr; gap: 16px; padding: 36px 0; } }
