@@ -115,3 +115,8 @@
 @media (prefers-reduced-motion: reduce) { .home-main .row img { transition: none; } .home-main .row:hover img { transform: none; } }
 @media (max-width: 860px) { .home-main .row::before { left: -8px; } }
 .home-notes a + a { margin-left: 18px; }
+/* Byline next to the portrait (2026-12-04): plain sans like the header wordmark, not orange mono. */
+.home-main .kicker { font-family: var(--sans, Inter, system-ui, sans-serif); }
+.home-main .kicker-text { display: flex; flex-direction: column; gap: 2px; }
+.home-main .kicker-text strong { font-size: 15px; font-weight: 600; letter-spacing: -.01em; color: var(--ink); }
+.home-main .kicker-text small { font-size: 13px; color: var(--muted); }
