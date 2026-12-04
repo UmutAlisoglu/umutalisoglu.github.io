@@ -75,7 +75,7 @@ try {
   });
   await check('mobile menus and pages fit a 390px screen', async () => {
     await page.setViewportSize({ width: 390, height: 844 });
-    for (const path of ['/', '/games/', '/downloads/', '/tools/fileforge/']) { await page.goto(base + path); assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, path); assert.equal(await page.getByRole('navigation').getByRole('link', { name: 'Tools', exact: true }).isVisible(), true); }
+    for (const path of ['/', '/games/', '/downloads/', '/tools/fileforge/']) { await page.goto(base + path); assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, path); const toggle = page.locator('.site-menu-toggle'); if (await toggle.isVisible()) await toggle.click(); assert.equal(await page.getByRole('navigation').getByRole('link', { name: 'Tools', exact: true }).isVisible(), true, path); }
     await page.screenshot({ path: resolve(output, 'tools-mobile.png'), fullPage: true });
   });
   await page.setViewportSize({ width: 1440, height: 1000 }); await page.goto(`${base}/tools/fileforge/`); await page.screenshot({ path: resolve(output, 'tools-desktop.png'), fullPage: true });
