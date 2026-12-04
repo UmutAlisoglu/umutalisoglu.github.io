@@ -117,6 +117,10 @@ export function siteTemplates() {
           if (sidebar && result.includes('<aside class="privacy-strip">')) {
             result = result.replace(sidebar, '').replace('<aside class="privacy-strip">', `<section class="more-tools" aria-label="More FileForge tools">${sidebar}</section><aside class="privacy-strip">`);
           }
+          // Notes and the tool list sit inside <main>, so they must not be complementary landmarks (axe best practice).
+          result = result
+            .replace(/<aside class="(limit-note|document-note)">([\s\S]*?)<\/aside>/g, '<div class="$1">$2</div>')
+            .replace(/<aside class="(advanced-sidebar|tool-sidebar)"([^>]*)>([\s\S]*?)<\/aside>/, '<nav class="$1"$2>$3</nav>');
         }
         const isLightApp = path.startsWith('/tools/') || path.startsWith('/projects/pcb-art-studio/');
         // Light sky blue with orange accents everywhere except the PCB studio and the internal Office frame.
