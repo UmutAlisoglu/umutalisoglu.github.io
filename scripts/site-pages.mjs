@@ -32,7 +32,7 @@ try {
       assert.equal(await page.locator('h1').count(), 1, path);
       const title = await page.title(); assert.ok(!titles.has(title), title); titles.add(title);
       assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), `https://alisoglu.com${path}`);
-      assert.equal(await page.locator('header nav [aria-current]').count(), ['/', '/privacy/', '/idea-machine/', '/games/', '/downloads/'].includes(path) ? 0 : 1, path);
+      assert.equal(await page.locator('header nav [aria-current]').count(), ['/', '/privacy/', '/games/', '/downloads/'].includes(path) ? 0 : 1, path);
       assert.equal(await page.locator('footer a[href="/privacy/"]').count(), 1);
       const duplicates = await page.evaluate(() => { const ids = [...document.querySelectorAll('[id]')].map(node => node.id); return ids.filter((id, index) => ids.indexOf(id) !== index); });
       assert.deepEqual(duplicates, [], path);
@@ -174,15 +174,13 @@ try {
     assert.equal(await page.locator('#feedback-preview').isVisible(), false);
     assert.match(await page.locator('#feedback-details').evaluate(node => node.validationMessage), /too long/);
   });
-  await check('homepage shortcuts and the idea machine work', async () => {
+  await check('homepage shortcuts work', async () => {
     await page.goto(base); assert.equal(await page.locator('header nav a[href="/tools/"]').count(), 1);
     assert.equal(await page.locator('.work-shortcuts a[href="/tools/"]').count(), 1);
     assert.equal(await page.locator('#work .row').count(), 4);
     for (const href of await page.locator('#work .row').evaluateAll(rows => rows.map(row => new URL(row.href).pathname))) assert.match(href, /^\/projects\//);
     await page.getByRole('link', { name: 'All projects →' }).click(); assert.equal(new URL(page.url()).pathname, '/projects/');
     assert.equal(await page.locator('header a[href="/games/"]').count(), 0);
-    await page.goto(base); assert.equal(await page.locator('#prompt-form').count(), 0);
-    await page.goto(base + '/idea-machine/'); await page.locator('#surprise-button').click(); assert.equal(await page.locator('#prompt-result').isVisible(), true);
   });
   await check('all pages fit desktop, tablet and narrow phones', async () => {
     for (const width of [1440, 768, 390, 320]) {
