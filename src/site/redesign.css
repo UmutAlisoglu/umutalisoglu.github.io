@@ -164,8 +164,7 @@ h1 em, h2 em, h3 em,
 .personal-main h1 em,
 .personal-main h2 em,
 .page-intro h1 em,
-.project-hero h1 em,
-.idea-page .playground-copy h1 em {
+.project-hero h1 em {
   font-family: inherit !important;
   font-style: normal !important;
   font-weight: inherit !important;
@@ -173,7 +172,7 @@ h1 em, h2 em, h3 em,
   letter-spacing: inherit !important;
 }
 p, li, dd { text-wrap: pretty; }
-.eyebrow, .project-label, .version-label, .development-badge, .machine-badge, .machine-footnote, .row-status,
+.eyebrow, .project-label, .version-label, .development-badge, .row-status,
 .conversion-picker .eyebrow, .sample-jobs .eyebrow {
   font-family: var(--mono) !important;
   font-weight: 400 !important;
@@ -976,7 +975,7 @@ body.studio-dark .skate-cinema:hover::before { opacity: 1; }
   border: 1px solid var(--line);
 }
 
-/* Dark-mode specific overrides for legacy product, download, idea-machine, privacy, and contact widgets */
+/* Dark-mode specific overrides for legacy product, download, privacy, and contact widgets */
 body.studio-dark .breadcrumbs { color: var(--muted); }
 body.studio-dark .breadcrumbs a { color: var(--secondary); }
 body.studio-dark .breadcrumbs a:hover { color: var(--ink); }
@@ -997,7 +996,6 @@ body.studio-dark .feedback-panel > p:not(.eyebrow),
 body.studio-dark .small-print,
 body.studio-dark .contact-privacy,
 body.studio-dark .other-projects-intro,
-body.studio-dark .workshop-note p:not(.eyebrow),
 body.studio-dark .games-feature p,
 body.studio-dark .release-footnote { color: var(--secondary) !important; }
 body.studio-dark .forge-art { background: var(--surface) !important; border-color: var(--line) !important; border-radius: 14px !important; }
@@ -1048,26 +1046,13 @@ body.studio-dark .about-profile-links,
 body.studio-dark .contact-card,
 body.studio-dark .feedback-panel,
 body.studio-dark .download-card,
-body.studio-dark .release-panel,
-body.studio-dark .prompt-machine {
+body.studio-dark .release-panel {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
 }
 body.studio-dark .feedback-preview pre { background: var(--raised) !important; color: var(--ink) !important; border: 1px solid var(--line); }
 body.studio-dark .privacy-points { background: var(--surface) !important; border-color: var(--line) !important; }
 body.studio-dark .reading-layout > aside a,
 body.studio-dark .prose a { color: var(--accent-ink) !important; }
-body.studio-dark .playground-section { background: var(--paper) !important; }
-body.studio-dark .playground-copy p,
-body.studio-dark .playground-copy .eyebrow,
-body.studio-dark .playground-note { color: var(--secondary) !important; }
-body.studio-dark .prompt-machine { background: var(--surface) !important; border-color: var(--line) !important; box-shadow: none !important; }
-body.studio-dark .machine-heading { background: var(--raised) !important; border-color: var(--line) !important; color: var(--secondary) !important; }
-body.studio-dark .machine-badge { background: var(--surface) !important; color: var(--muted) !important; border: 1px solid var(--line); }
-body.studio-dark .machine-footnote { background: var(--raised) !important; border-color: var(--line) !important; color: var(--muted) !important; }
-body.studio-dark .surprise-button { color: var(--secondary) !important; }
-body.studio-dark .prompt-result { border-color: var(--line) !important; background: var(--raised) !important; }
-body.studio-dark .prompt-result button { color: var(--accent-ink) !important; }
-
 /* Tool switcher modal in dark mode */
 body.studio-dark dialog.tool-switcher { background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); }
 body.studio-dark .tool-switcher-heading,
