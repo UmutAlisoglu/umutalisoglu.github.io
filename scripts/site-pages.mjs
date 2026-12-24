@@ -129,6 +129,9 @@ try {
         assert.equal(await page.locator('#inspector-input').isVisible(), true);
         assert.equal(await page.locator('#inspector-sample').isVisible(), true);
         assert.equal(await page.locator('#inspector-result').isVisible(), false);
+      } else if (tool.id === 'recipes') {
+        assert.equal(new URL(page.url()).pathname, '/tools/recipes/');
+        assert.equal(await page.locator('#recipe-starters button').first().isVisible(), true);
       } else if (['heic','compress','split','metadata'].includes(tool.id)) {
         assert.equal(await page.locator('body').getAttribute('data-finish-tool'), tool.id);
         assert.equal(await page.locator('#finish-run').isDisabled(), true);
