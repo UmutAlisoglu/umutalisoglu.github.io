@@ -30,6 +30,7 @@
     "test:experience": "node scripts/experience-check.mjs",
     "test:quick-jobs": "node scripts/quick-jobs-check.mjs",
     "test:products": "node scripts/product-pages-check.mjs",
+    "test:repodock-demo": "node scripts/repodock-demo-check.mjs",
     "test:inspector": "node scripts/file-inspector-check.mjs",
     "test:pdf-editor": "node scripts/pdf-editor-check.mjs",
     "test:pcb": "node scripts/pcb-studio-check.mjs",

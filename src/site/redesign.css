@@ -1020,10 +1020,6 @@ body.studio-dark .product-demo video { border-color: var(--line) !important; bac
 body.studio-dark .product-demo > div > p:not(.eyebrow),
 body.studio-dark .product-demo figcaption,
 body.studio-dark .product-demo details { color: var(--secondary) !important; }
-body.studio-dark .product-tour-controls button { border-radius: 8px !important; border-color: var(--line-strong) !important; background: var(--surface) !important; color: var(--secondary) !important; }
-body.studio-dark .product-tour-controls [aria-pressed="true"] { background: #f2f3f5 !important; color: #0b0c0f !important; border-color: #f2f3f5 !important; }
-body.studio-dark .product-tour-image { border-color: var(--line) !important; }
-body.studio-dark .product-tour-focus { border-color: var(--accent) !important; background: rgba(77, 124, 254, 0.14) !important; }
 body.studio-dark .comparison-table { background: var(--surface) !important; color: var(--ink) !important; }
 body.studio-dark .comparison-table thead { background: var(--raised) !important; color: var(--ink) !important; }
 body.studio-dark .comparison-table th,

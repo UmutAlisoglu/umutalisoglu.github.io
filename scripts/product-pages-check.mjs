@@ -24,19 +24,12 @@ try {
   assert.match(await page.locator('#fileforge-demo-transcript').textContent(), /1600 px/);
   console.log('PASS actual recording decodes, requires playback action and has a written alternative.');
 
-  await page.goto(base + '/projects/repodock/');
-  for (const [step, match] of [['1', /runtime and dependencies/], ['2', /CPU, memory and uptime/], ['0', /GitHub repository link/]]) {
-    const button = page.locator(`[data-tour-step="${step}"]`); await button.focus(); await button.press('Enter');
-    assert.equal(await button.getAttribute('aria-pressed'), 'true');
-    assert.match(await page.locator('[data-tour-caption]').textContent(), match);
-  }
-  assert.match(await page.locator('[data-product-tour]').textContent(), /screenshot walkthrough/);
   await page.goto(base + '/downloads/');
   assert.match(await page.locator('.release-footnote').textContent(), /27 November 2026/);
   for (const disclosure of await page.locator('.release-changes').all()) { await disclosure.locator('summary').click(); assert.equal(await disclosure.locator('a').isVisible(), true); }
   const manifest = await (await page.request.get(base + '/offline-manifest.json')).json();
   assert.doesNotMatch(JSON.stringify(manifest), /fileforge-attachment|attachment-poster/);
-  console.log('PASS keyboard walkthrough, release details and media exclusion from offline tool packs.');
+  console.log('PASS release details and media exclusion from offline tool packs.');
 
   await page.goto(base + '/tools/workspace/?job=product');
   const image = Buffer.from(await page.evaluate(async () => {

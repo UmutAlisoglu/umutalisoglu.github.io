@@ -7,20 +7,6 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const shortcutHint = document.querySelector('.tool-switcher-trigger kbd');
 if (shortcutHint && /Mac|iPhone|iPad/.test(navigator.platform)) shortcutHint.textContent = '⌘ K';
 
-for (const tour of document.querySelectorAll('[data-product-tour]')) {
-  const captions = [
-    'Paste a GitHub repository link or username in the top bar. Download the project, then review its detected setup and run commands.',
-    'Each project card has run controls. Install the project’s runtime and dependencies, review the command, then start it from its card. Use Stop when finished.',
-    'A running card shows CPU, memory and uptime, with a link to open the app. Choose Log on a card to inspect its output; the log pane is not shown in this screenshot. Use Quit from the tray to stop apps when leaving.',
-  ];
-  tour.querySelectorAll('[data-tour-step]').forEach(button => button.addEventListener('click', () => {
-    const step = Number(button.dataset.tourStep);
-    tour.querySelectorAll('[data-tour-step]').forEach(control => control.setAttribute('aria-pressed', String(control === button)));
-    tour.querySelector('[data-tour-caption]').textContent = captions[step];
-    tour.querySelector('[data-tour-focus]').dataset.region = String(step);
-  }));
-}
-
 if (menu && nav) {
   function setMenu(open, restoreFocus = false) {
     menu.setAttribute('aria-expanded', String(open));
