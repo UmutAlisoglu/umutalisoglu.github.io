@@ -17,3 +17,5 @@ The pages show `.webp` copies of these screenshots (and of `repodock-dashboard.p
 Since the second pass the homepage slider uses `pcb-sunrise-art.webp` and `pcb-sunrise-board.webp`: the same scene rendered twice in a browser (CSS 3D, studio lighting, desk texture), once with the drawing as a paper print and once with PCB Art Studio's board render including its 1.6 mm edge. Both are renders, not photographs; no board has been manufactured yet.
 
 `nfc-card.jpg` is the NFC Card Builder's own front preview with its default details, captured on 4 December 2026. It shows the tool's preview, not a manufactured card.
+
+Homepage menu (24 December 2026): `fileforge-pdf-editor.webp` and `pcb-art-studio-editor.webp` are actual captures of the PDF editor with its built-in sample invoice and of the board editor with its sample card. `skate-scape-session.webp` and `nfc-card.webp` are copies of the `.jpg` files of the same name.
