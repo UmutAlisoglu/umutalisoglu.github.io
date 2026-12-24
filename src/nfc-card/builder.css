@@ -29,3 +29,5 @@
 @media (max-width:520px) {
   .nfc-row { grid-template-columns:96px minmax(0,1fr); }
 }
+/* Two buttons share the full width on the NFC card page. */
+.nfc-studio .pcb-mobile-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }

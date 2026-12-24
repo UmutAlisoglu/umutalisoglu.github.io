@@ -21,6 +21,23 @@ export const retiredPaths = ['/tools/product-kit/'];
 // Browsers that support it fetch a page when the pointer rests on its link, so the next click opens at once.
 const speculationRules = `<script type="speculationrules">${JSON.stringify({ prefetch: [{ where: { and: [{ href_matches: '/*' }, { not: { href_matches: ['/tools/office-engine/*', '/*.md', '/*.txt', '/*.zip', '/*\\?*'] } }] }, eagerness: 'moderate' }] })}</script>`;
 
+// Every page takes the colour its project has in the main menu on the home page.
+// The values live in menu.css; here they only colour the browser bar on phones.
+const tones = { game: '#1b2927', files: '#1c2f50', repodock: '#173c37', boards: '#45302a', umut: '#2f3145' };
+export function tone(path) {
+  if (path === '/' || path === '/games/' || path === '/projects/skate-scape/') return 'game';
+  if (path.startsWith('/tools/') || path === '/projects/fileforge/' || path === '/downloads/') return 'files';
+  if (path === '/projects/repodock/') return 'repodock';
+  if (path.startsWith('/projects/pcb-art-studio/')) return 'boards';
+  return 'umut';
+}
+// Project pages end with the menu itself, so the next project is one step away.
+function projectMenu(path) {
+  const projects = [['/projects/skate-scape/', 'Skate Scape'], ['/projects/fileforge/', 'FileForge'], ['/projects/repodock/', 'Repodock'], ['/projects/pcb-art-studio/', 'PCB Art Studio']];
+  if (!projects.some(([href]) => href === path)) return '';
+  return `<nav class="project-menu" aria-label="All projects">${projects.map(([href, name]) => `<a href="${href}"${href === path ? ' aria-current="page"' : ''}>${name}</a>`).join('')}</nav>`;
+}
+
 function header(path) {
   // The wordmark links home, so the bar only lists the three places people look for.
   const navigation = [['/projects/', 'Projects'], ['/tools/', 'Tools'], ['/about/', 'About']];
@@ -122,17 +139,12 @@ export function siteTemplates() {
             .replace(/<aside class="(limit-note|document-note)">([\s\S]*?)<\/aside>/g, '<div class="$1">$2</div>')
             .replace(/<aside class="(advanced-sidebar|tool-sidebar)"([^>]*)>([\s\S]*?)<\/aside>/, '<nav class="$1"$2>$3</nav>');
         }
-        const isLightApp = path.startsWith('/tools/') || path.startsWith('/projects/pcb-art-studio/');
-        // Light sky blue with orange accents everywhere except the PCB studio and the internal Office frame.
-        const isSky = !path.startsWith('/projects/pcb-art-studio/') && !path.startsWith('/tools/office-engine/');
-        if (isSky) {
-          result = result.replace(/<body([^>]*)>/, (match, attrs) =>
-            /class="/.test(attrs)
-              ? `<body${attrs.replace(/class="([^"]*)"/, 'class="$1 studio-sky"')}>`
-              : `<body class="studio-sky"${attrs}>`
-          );
-        }
-        result = result.replace(/<meta name="theme-color" content="[^"]*">/, `<meta name="theme-color" content="${isSky ? '#eaf2ff' : '#f8f9fb'}">`);
+        result = result.replace(/<body([^>]*)>/, (match, attrs) => {
+          const classes = attrs.match(/class="([^"]*)"/)?.[1] ?? '';
+          return `<body${attrs.replace(/ ?class="[^"]*"/, '')} class="${`${classes} studio-sky menu-look`.trim()}" data-tone="${tone(path)}">`;
+        });
+        result = result.replace(/<meta name="theme-color" content="[^"]*">/, `<meta name="theme-color" content="${tones[tone(path)]}">`)
+          .replace('</main>', `${projectMenu(path)}</main>`);
         // Every public page gets its own link preview card (scripts/render-og-images.mjs).
         const card = socialCard(path);
         if (card) {
@@ -145,7 +157,7 @@ export function siteTemplates() {
           if (value) result = result.replace('</head>', `<meta name="twitter:${name}" content="${value}"></head>`);
         }
         const metadata = { title: result.match(/<title>([\s\S]*?)<\/title>/)?.[1], description: result.match(/<meta name="description" content="([^"]*)"/)?.[1] };
-        return result.replace('</head>', `<link rel="stylesheet" href="/src/site/premium.css"><link rel="stylesheet" href="/src/site/polish.css"><link rel="stylesheet" href="/src/site/redesign.css"><script type="module" src="/src/site/redesign.js"></script>${path.startsWith('/projects/') ? reviewStyles : ''}<script type="module" src="/src/site/experience.js"></script>${speculationRules}${discoveryTags(path, { ...metadata, image: card?.url, html: result })}</head>`);
+        return result.replace('</head>', `<link rel="stylesheet" href="/src/site/premium.css"><link rel="stylesheet" href="/src/site/polish.css"><link rel="stylesheet" href="/src/site/redesign.css"><link rel="stylesheet" href="/src/site/menu.css"><script type="module" src="/src/site/redesign.js"></script>${path.startsWith('/projects/') ? reviewStyles : ''}<script type="module" src="/src/site/experience.js"></script>${speculationRules}${discoveryTags(path, { ...metadata, image: card?.url, html: result })}</head>`);
       },
     },
   };

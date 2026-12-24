@@ -5,6 +5,7 @@ import { chromium } from 'playwright';
 import { copyFile, mkdir, readFile } from 'node:fs/promises';
 import { socialCard, socialCardPaths, OG_WIDTH, OG_HEIGHT } from '../src/site/social-cards.js';
 import { allToolPages } from '../src/site/tool-catalog.js';
+import { tone } from '../src/site/templates.js';
 
 const tones = {
   blue: ['#eaf0ff', '#3159d9'], pink: ['#fdeaf1', '#c2457a'], mint: ['#e5f3ec', '#2f8a63'],
@@ -110,13 +111,29 @@ h1 em{display:block;font-style:normal;font-weight:400;font-size:40px;line-height
 .home .text{top:220px}
 .portrait-big{width:300px;height:300px;border-radius:50%;border:6px solid #f28c38;object-fit:cover;display:block}
 .portrait{position:absolute;left:50%;top:92px;width:112px;height:112px;margin-left:-56px;border-radius:50%;border:4px solid #f28c38;object-fit:cover}
+/* Main menu look (2026-12-24): the page colour of the site, condensed titles. Page colours match src/site/menu.css. */
+body,.card{background:var(--tone);color:#f3f6f7;font-family:Saira,Inter,Arial,sans-serif}
+.brand,.stack-item strong{color:#fff}.domain,.eyebrow,.home .eyebrow,.subtitle,.home .subtitle,.stack-item span,.flow-step{color:#ccd5da}
+.eyebrow,.home .eyebrow{color:var(--mark);font-size:19px;letter-spacing:0}
+h1,.long h1{font:700 92px/.98 'Saira Extra Condensed',sans-serif;letter-spacing:0;color:#fff}.long h1{font-size:80px}
+h1 em,.long h1 em{font:400 32px/1.3 Saira,sans-serif;letter-spacing:0;color:var(--mark)}
+.home h1{font-size:128px;letter-spacing:0}
+.chips span,.stack-item{background:rgba(6,12,16,.34);border-color:transparent;color:#f3f6f7}.chips span:first-child::before,.get{background:var(--mark)}
+.portrait,.portrait-big{border-color:var(--mark)}.symbol-caption{color:#0e1b33}.arrow{color:var(--mark)}
 `;
+
+// Same colours as body[data-tone] in src/site/menu.css.
+const colours = { game: ['#1b2927', '#e3cf96'], files: ['#1c2f50', '#a9c5f3'], repodock: ['#173c37', '#98d5be'], boards: ['#45302a', '#ecbd97'], umut: ['#2f3145', '#cdcdf0'] };
+const pageColours = path => colours[tone(path)];
+const font = async (family, weight, file) => `@font-face{font-family:'${family}';font-weight:${weight};src:url(data:font/woff2;base64,${(await readFile(`src/site/fonts/${file}`)).toString('base64')})}`;
+const fonts = (await Promise.all([['Saira', 400, 'saira-latin-400-normal.woff2'], ['Saira', 600, 'saira-latin-600-normal.woff2'], ['Saira Extra Condensed', 700, 'saira-extra-condensed-latin-700-normal.woff2']].map(args => font(...args)))).join('');
 
 async function html(card) {
   const home = card.home;
   const long = !home && (card.title.length + card.em.length > 34);
   const heading = home ? escape(card.title) : `${escape(card.title)}<em>${escape(card.em)}</em>`;
-  return `<!doctype html><meta charset="utf-8"><style>${css}</style><div class="card${home ? ' home' : ''}${long ? ' long' : ''}">
+  const [tone, mark] = pageColours(card.path);
+  return `<!doctype html><meta charset="utf-8"><style>${fonts}:root{--tone:${tone};--mark:${mark}}${css}</style><div class="card${home ? ' home' : ''}${long ? ' long' : ''}">
 <div class="brand"><img class="mono-img" src="${monogramSvgSrc}" width="42" height="42" alt=""><span>Umut Alisoglu</span></div><div class="domain">alisoglu.com</div>
 <div class="text"><p class="eyebrow">${escape(card.eyebrow)}</p><h1>${heading}</h1><p class="subtitle">${escape(home ? card.em : card.subtitle)}</p></div>
 ${home ? `<img class="portrait" src="${portraitSrc}" alt="">` : `<div class="visual">${await visual(card)}</div>`}
@@ -131,7 +148,7 @@ try {
   for (const path of socialCardPaths) {
     const card = socialCard(path);
     if (only.length && !only.includes(card.slug)) continue;
-    await page.setContent(await html(card), { waitUntil: 'load' });
+    await page.setContent(await html({ ...card, path }), { waitUntil: 'load' });
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: card.file, clip: { x: 0, y: 0, width: OG_WIDTH, height: OG_HEIGHT } });
   }

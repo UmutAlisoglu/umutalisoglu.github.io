@@ -19,3 +19,5 @@ Since the second pass the homepage slider uses `pcb-sunrise-art.webp` and `pcb-s
 `nfc-card.jpg` is the NFC Card Builder's own front preview with its default details, captured on 4 December 2026. It shows the tool's preview, not a manufactured card.
 
 Homepage menu (24 December 2026): `fileforge-pdf-editor.webp` and `pcb-art-studio-editor.webp` are actual captures of the PDF editor with its built-in sample invoice and of the board editor with its sample card. `skate-scape-session.webp` and `nfc-card.webp` are copies of the `.jpg` files of the same name.
+
+The `.webp` copies of the two board previews (`pcb-art-studio`, `nfc-card`) have transparent corners, so they sit on any page colour.

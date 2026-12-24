@@ -1,0 +1,145 @@
+/* The main menu look for the whole site (24 December 2026). Loaded last, on every page except the internal Office frame.
+   Each page takes the muted colour its project has in the menu on the home page (body[data-tone], set in templates.js).
+   Text sits straight on that colour. The working areas of the tools stay light, like the app windows shown in the menu. */
+@property --tone { syntax: '<color>'; inherits: true; initial-value: #2f3145; }
+@property --mark { syntax: '<color>'; inherits: true; initial-value: #cdcdf0; }
+
+html body.menu-look {
+  color-scheme: dark;
+  --tone: #2f3145;
+  --mark: #cdcdf0;
+  --paper: var(--tone);
+  --surface: rgba(6, 12, 16, .3);
+  --raised: rgba(255, 255, 255, .08);
+  --ink: #f3f6f7;
+  --secondary: #ccd5da;
+  --muted: #b6c1c8;
+  --line: rgba(255, 255, 255, .16);
+  --line-strong: rgba(255, 255, 255, .34);
+  --accent: var(--mark);
+  --accent-ink: var(--mark);
+  --copper: var(--mark);
+  --copper-ink: var(--mark);
+  --tint: rgba(255, 255, 255, .1);
+  --tint-2: rgba(255, 255, 255, .16);
+  --shadow: none;
+  --shadow-up: none;
+  --sans: Saira, 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --mono: var(--sans);
+  --edge: clamp(20px, 4.4vw, 84px);
+  background: var(--tone) !important;
+  color: var(--ink);
+  font-family: var(--sans);
+  transition: --tone .7s cubic-bezier(.3, .1, .2, 1), --mark .7s cubic-bezier(.3, .1, .2, 1);
+}
+html body.menu-look[data-tone="game"] { --tone: #1b2927; --mark: #e3cf96; }
+html body.menu-look[data-tone="files"] { --tone: #1c2f50; --mark: #a9c5f3; }
+html body.menu-look[data-tone="repodock"] { --tone: #173c37; --mark: #98d5be; }
+html body.menu-look[data-tone="boards"] { --tone: #45302a; --mark: #ecbd97; }
+
+/* Working areas: the light app they have always been, with their own font and colours. */
+.menu-look.embedded-tool,
+.menu-look :is(.tool-panel, .advanced-workspace, .pcb-studio, .forge-launcher, .offline-panel, .tool-switcher, .workspace-extra, .forge-session-grid, .forge-input-options, .forge-guided-job, .forge-result-dock, .forge-frame-recovery, dialog) {
+  color-scheme: light;
+  --paper: #f5f7fb;
+  --surface: #fff;
+  --raised: #f4f7fc;
+  --ink: #0e1b33;
+  --secondary: #3b4860;
+  --muted: #4f5c73;
+  --line: rgba(14, 27, 51, .1);
+  --line-strong: rgba(14, 27, 51, .18);
+  --accent: #2451d8;
+  --accent-ink: #1e44b8;
+  --copper: var(--tone);
+  --copper-ink: #1e44b8;
+  --tint: #e9effb;
+  --tint-2: #dbe5f7;
+  --shadow: 0 1px 2px rgba(14, 27, 51, .05);
+  --sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  color: var(--ink);
+  font-family: var(--sans);
+}
+
+/* The studio derives its own variables one level up, so they are set again inside the light area. */
+.menu-look .pcb-studio {
+  --pcb-ink:var(--ink,#202c3b);
+  --pcb-muted:var(--muted,#606b77);
+  --pcb-line:var(--line,#dedfdc);
+  --pcb-accent:var(--accent,#3159d9);
+}
+/* Tools shown inside the workspace are light from edge to edge. */
+html body.menu-look.embedded-tool { --paper: #fff; background: #fff !important; transition: none; }
+
+/* Page frame */
+html body.menu-look .wrap { width: min(1314px, calc(100% - 2 * var(--edge))); max-width: none; }
+html body.menu-look .site-header-band { background: var(--tone) !important; backdrop-filter: none; }
+html body.menu-look .site-header, html body.home-page.menu-look .wrap { width: calc(100% - 2 * var(--edge)); }
+.menu-look .site-menu-toggle { border-color: var(--line-strong) !important; background: transparent !important; color: var(--ink) !important; }
+.menu-look .site-footer kbd { border-color: var(--line-strong); background: none; color: inherit; }
+.menu-look .wordmark, .menu-look .site-footer { font-family: var(--sans); }
+html body.menu-look :focus-visible { outline: 2px solid var(--mark) !important; outline-offset: 4px; }
+html body.menu-look :is(.tool-panel, .advanced-workspace, .pcb-studio, .forge-launcher, .offline-panel, .tool-switcher, .workspace-extra, .forge-session-grid, .forge-input-options, .forge-guided-job, .forge-result-dock, .forge-frame-recovery, dialog) :focus-visible { outline-color: #2451d8 !important; outline-offset: 2px; }
+html body.menu-look::selection, html body.menu-look ::selection { background: var(--mark); color: #10191d; }
+
+/* Titles are set like the names in the menu. */
+html body.menu-look :is(.page-intro, .project-hero, .about-intro, .pcb-intro) h1 {
+  font: 700 clamp(46px, 6.1vw, 92px)/.98 'Saira Extra Condensed', Impact, sans-serif !important;
+  letter-spacing: 0 !important;
+  color: #fff;
+}
+html body.menu-look :is(.page-intro, .project-hero, .about-intro, .pcb-intro) h1 em { font: inherit !important; letter-spacing: 0 !important; color: inherit !important; }
+.menu-look main :is(h2, h3) { letter-spacing: 0 !important; }
+.menu-look :is(.eyebrow, .project-label, .version-label, .spec-line, .craft-specs, .card-meta) { font-family: var(--sans) !important; text-transform: none !important; letter-spacing: 0 !important; }
+html body.menu-look main > :not(.tool-panel, .advanced-workspace) .eyebrow { color: var(--mark); font-size: 15px; }
+
+/* Buttons */
+html body.menu-look .button.primary { background: var(--mark) !important; border-color: var(--mark) !important; color: #10191d !important; font-weight: 600; }
+html body.menu-look .button.primary:hover { background: #fff !important; border-color: #fff !important; }
+html body.menu-look .button:not(.primary) { background: transparent !important; border-color: var(--line-strong) !important; color: var(--ink) !important; }
+html body.menu-look .button:not(.primary):hover { border-color: var(--mark) !important; }
+html body.menu-look :is(.tool-panel, .advanced-workspace, .pcb-studio, .forge-launcher, .offline-panel, .forge-session-grid, .forge-input-options, .forge-guided-job, .forge-result-dock, .forge-frame-recovery, dialog) :is(.button.primary, button.primary) { background: var(--tone) !important; border-color: var(--tone) !important; color: #fff !important; }
+
+/* Nothing to submit yet: the same button, washed out. */
+html body.menu-look form[data-empty="true"] :is(button[type="submit"].primary, button[type="submit"].button) { background: #dfe5ee !important; border-color: #dfe5ee !important; color: #4f5c73 !important; }
+
+/* Panels that belong to the page, not to an app: a darker shade of the page colour and no outline. */
+html body.menu-look :is(.premium-project, .about-profile-links, .contact-card, .feedback-panel, .download-card, .simple-callout, .privacy-points, .release-panel, .limit-note, .conversion-picker, .forge-toolkit-banner, .task-card, .quick-job-card, .nfc-promo, .project-screenshot, .forge-art, .comparison-table, .product-fit article, .product-workflows a, .edition-grid article) {
+  border-color: transparent !important;
+  background: var(--surface) !important;
+  box-shadow: none !important;
+  color: var(--ink);
+}
+
+html body.menu-look :is(.product-fit, .edition-grid, .product-workflows, .forge-art, .forge-toolkit-banner, .nfc-promo, .comparison-table, .project-row, .project-screenshot, .forge-workspace-guide, .privacy-points) :is(p, li, span, small, figcaption, td, th) { color: var(--secondary); }
+html body.menu-look :is(.product-fit, .edition-grid, .product-workflows, .forge-toolkit-banner) :is(h2, h3, strong) { color: var(--ink); }
+html body.menu-look .comparison-table :is(thead, tr, th) { background: transparent !important; color: var(--ink) !important; }
+html body.menu-look :is(.forge-formats span, .art-sticker) { background: rgba(6, 12, 16, .4) !important; border-color: transparent !important; color: var(--ink) !important; }
+html body.menu-look :is(.tool-category-filters, .product-tour-controls) button { background: transparent !important; border: 1px solid var(--line-strong) !important; color: var(--ink) !important; }
+html body.menu-look :is(.tool-category-filters button[aria-pressed="true"], .product-tour-controls button:is([aria-pressed="true"], [aria-selected="true"])) { background: var(--mark) !important; border-color: var(--mark) !important; color: #10191d !important; }
+html body.menu-look :is(.tool-nav, .tool-tabs) :is(a[aria-current], button[aria-selected="true"]) { border-color: var(--mark) !important; background: var(--surface) !important; }
+html body.menu-look .tool-tabs button { background: transparent; color: var(--ink); }
+html body.menu-look a .nfc-promo-icon.nfc-promo-icon, html body.menu-look .skip-link { background: var(--mark); color: #10191d; }
+html body.menu-look .download-monogram { color: #10191d; }
+
+/* On the projects page every project already wears its own colour. */
+html body.menu-look .premium-pcb { --tone: #45302a; --mark: #ecbd97; }
+html body.menu-look .premium-forge { --tone: #1c2f50; --mark: #a9c5f3; }
+html body.menu-look .premium-repodock { --tone: #173c37; --mark: #98d5be; }
+html body.menu-look .premium-project.premium-project.premium-project { --accent: var(--mark); --accent-ink: var(--mark); --copper: var(--mark); background: var(--tone) !important; }
+html body.menu-look .premium-project :is(.premium-project-image, .gallery-media) { background: transparent !important; }
+html body.menu-look .premium-project h2 { font: 700 clamp(34px, 3.4vw, 50px)/1 'Saira Extra Condensed', Impact, sans-serif !important; }
+html body.menu-look :is(.premium-project-copy > p:not(.spec-line), .premium-hero-copy, .page-intro > p:not(.eyebrow), .project-hero > div > p:not(.eyebrow, .spec-line)) { font-size: 17px !important; line-height: 1.6 !important; }
+html body.menu-look .premium-hero-copy { max-width: 38em; }
+
+/* The menu again at the end of each project page. */
+.project-menu { display: flex !important; flex-wrap: wrap; justify-content: flex-start; gap: 4px clamp(24px, 3.4vw, 56px); margin-top: clamp(64px, 10vh, 112px); }
+.project-menu a { position: relative; font: 700 clamp(34px, 4vw, 60px)/1.05 'Saira Extra Condensed', Impact, sans-serif; color: rgba(255, 255, 255, .56); text-decoration: none; transition: color .25s; }
+.project-menu a:hover { color: #fff; }
+.project-menu a[aria-current] { padding-left: .34em; color: #fff; }
+.project-menu a[aria-current]::before { content: ''; position: absolute; left: 0; top: .2em; bottom: .16em; width: .1em; background: var(--mark); }
+
+@media (prefers-reduced-motion: reduce) { html body.menu-look, .project-menu a { transition: none; } }
+html body.menu-look .workspace-progress li > span { background: transparent; border: 1px solid var(--line-strong); color: var(--ink); }
+html body.menu-look .workspace-progress li[aria-current="step"] > span { background: var(--mark); border-color: var(--mark); color: #10191d; }
+html body.menu-look .feedback-panel pre { background: rgba(6, 12, 16, .4) !important; color: var(--ink) !important; }

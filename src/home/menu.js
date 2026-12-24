@@ -15,7 +15,7 @@ function choose(index) {
     list[index].classList.add('on');
   }
   current = index;
-  document.body.dataset.menu = names[index].dataset.panel;
+  document.body.dataset.tone = names[index].dataset.tone;
   try { sessionStorage.setItem(memory, names[index].dataset.panel); } catch { /* Private windows may refuse storage. */ }
 }
 
