@@ -14,6 +14,8 @@ import {
   MOUNTING_DEFAULTS,
 } from './core.js';
 import { PROJECT_IMAGE_LIMIT, readProject, writeProject } from './project-file.js';
+import { createBoard3D } from './board-3d.js';
+import { readBoard, removeBoard, retireBoard, storeBoard } from './autosave.js';
 
 const SANS = 'Inter, system-ui, -apple-system, "Segoe UI", Arial, sans-serif';
 const fontFamilies = {
@@ -119,6 +121,9 @@ function start(root) {
   let liveStroke = null, liveSnapshot = null, liveFrame = 0;
   const drawToolsPanel = $('[data-draw-tools]'), brushCursor = $('.pcb-brush-cursor'), paintList = $('[data-paints]');
   const stageHint = $('.pcb-stage-hint');
+  const canvas3D = $('#pcb-board-3d'), tools3D = $('[data-3d-tools]'), button3D = $('[data-mode="3d"]');
+  let board3D = null, looking = 'preview'; // looking: the view to return to after drawing or cropping
+  const autosaveNote = $('[data-autosave]'), bringBack = $('[data-bring-back]');
 
   const radio = (name, value, className, content, label) => {
     const wrap = document.createElement('label'); wrap.className = className; wrap.title = label;
@@ -355,7 +360,7 @@ function start(root) {
     side.texts.push(newText({ y: clamp(50 + (count % 5) * 12 - 24, 10, 90), finish: 'silk' }));
     renderTexts(); updateSummaries();
     textList.lastElementChild?.querySelector('input')?.select();
-    if (mode === 'crop') setMode('preview'); else schedule();
+    if (mode === 'crop' || mode === '3d') setMode('preview'); else schedule(); // the flat view lets you drag the text
   }
   textList.addEventListener('click', event => {
     const index = event.target.closest('[data-text-remove]')?.dataset.textRemove; if (index === undefined) return;
@@ -373,6 +378,7 @@ function start(root) {
   // ---- Templates ----
   function applyTemplate(id, { focus = true } = {}) {
     const template = templates[id]; if (!template) return;
+    retire();
     applyPreset(template.preset); form.mask.value = template.mask; form.surface.value = template.surface; form.detail.value = '0.15'; detailTouched = false;
     setMounting('none');
     const build = (spec, side) => {
@@ -384,7 +390,8 @@ function start(root) {
       });
     };
     sides = { front: build(template.front, 'front'), back: build(template.back, 'back') };
-    syncBoardFields(); editing = 'front'; writeForm(); setShow('front'); setMode('preview');
+    syncBoardFields(); editing = 'front'; writeForm(); setShow('front'); setMode(finishedView());
+    startFresh();
     status.textContent = `${template.label} template loaded.`;
     if (focus && matchMedia('(max-width:980px)').matches) jumpTo(previewControls);
     else if (focus) textList.querySelector('input')?.focus({ preventScroll: true });
@@ -481,6 +488,7 @@ function start(root) {
   function draw() {
     if (mode === 'crop') { drawCrop(); return; }
     if (!results.front || !results.back) return;
+    if (mode === '3d') { draw3D(); return; }
     const shared = settings(), geometry = results.front.geometry, mask = maskColors[shared.mask];
     const ids = show === 'both' ? sideIds : [show];
     const exact = shared.view === 'export';
@@ -504,7 +512,6 @@ function start(root) {
     canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(cssH * dpr);
     canvas.style.width = `${cssW}px`; canvas.style.height = `${cssH}px`;
     const ctx = canvas.getContext('2d'), k = scale * dpr;
-    stage.style.setProperty('--pcb-edge', `rgb(${mask.substrate.map(v => Math.max(0, v - 30)).join(',')})`);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ids.forEach((id, index) => {
       const board = renderBoard(results[id], shared, k);
@@ -533,6 +540,18 @@ function start(root) {
     }
     canvas.setAttribute('aria-label', `${exact ? 'Gerber artwork' : 'Preview'} of the ${sideText} of a ${geometry.shape === 'circle' ? `${w} mm round` : `${w} by ${h} mm`} board with ${mask.label.toLowerCase()} solder mask`);
   }
+
+  /** The finished board as a solid object. The textures come from the same grid as the flat preview. */
+  function draw3D() {
+    const shared = settings(), { geometry } = results.front, mask = maskColors[shared.mask];
+    const width = stageWidth(); if (width <= 0) return;
+    const headerTop = parseFloat(root.style.getPropertyValue('--pcb-top')) || 0;
+    const tallest = Math.min(560, width * clamp(geometry.height / geometry.width * 1.2, 0.72, 1));
+    board3D.resize(width, clamp(window.innerHeight - headerTop - 400, Math.min(300, tallest), tallest));
+    board3D.setBoard({ geometry, front: results.front.preview, back: results.back.preview, mask, metal: surfaces[shared.surface].color });
+    canvas3D.setAttribute('aria-label', `3D view of a ${geometry.shape === 'circle' ? `${geometry.width} mm round` : `${geometry.width} by ${geometry.height} mm`} board with ${mask.label.toLowerCase()} solder mask. Drag or use the arrow keys to turn it, plus and minus to zoom.`);
+  }
+  const finishedView = () => mode === '3d' ? '3d' : 'preview';
 
   /** Draws one side of the board at `k` canvas pixels per millimetre, like a product photo. */
   function renderBoard(result, s, k) {
@@ -883,16 +902,12 @@ function start(root) {
   }
 
   // ---- Modes and sides ----
-  function updateStageHint() { stageHint.hidden = mode !== 'preview' || form.view.value === 'export' || !sides[show === 'both' ? 'front' : show].sample; }
+  function updateStageHint() { stageHint.hidden = !['preview', '3d'].includes(mode) || form.view.value === 'export' || !sides[show === 'both' ? 'front' : show].sample; }
   function syncView() {
     const exact = mode === 'preview' && form.view.value === 'export';
-    const tilted = mode === 'preview' && !exact && form.tilt.checked;
     exportTools.hidden = !exact;
     exportKey.hidden = !form.exportChanges.checked;
-    $('[data-tilt-control]').hidden = exact;
     stage.classList.toggle('is-export', exact);
-    stage.classList.toggle('is-tilted', tilted);
-    canvas.style.transform = tilted ? 'rotateX(18deg) rotateY(-14deg)' : '';
     if (exact) {
       stage.tabIndex = 0;
       stage.setAttribute('role', 'region');
@@ -906,19 +921,27 @@ function start(root) {
   }
   function setMode(next) {
     if (next === 'crop' && !current().source) return;
+    if (next === '3d' && !board3D) next = 'preview';
     if (liveStroke) finishStroke();
-    mode = next;
+    const was = mode; mode = next;
+    if (mode === '3d' || mode === 'preview') looking = mode;
     for (const button of root.querySelectorAll('[data-mode]')) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
     cropTools.hidden = mode !== 'crop'; subbar.hidden = mode !== 'preview'; drawToolsPanel.hidden = mode !== 'draw';
     stage.classList.toggle('is-cropping', mode === 'crop');
     stage.classList.toggle('is-drawing', mode === 'draw');
     const both = root.querySelector('[data-show="both"]');
-    both.disabled = mode === 'draw';
-    both.title = mode === 'draw' ? 'Draw on one side at a time' : '';
+    both.disabled = mode === 'draw' || mode === '3d';
+    both.title = mode === 'draw' ? 'Draw on one side at a time' : mode === '3d' ? 'Turn the board to see the other side' : '';
+    canvas.hidden = mode === '3d'; canvas3D.hidden = tools3D.hidden = mode !== '3d';
+    stage.classList.toggle('is-3d', mode === '3d');
+    if (mode === '3d') {
+      form.view.value = 'board';
+      if (show === 'both') setShow(editing);
+      if (was !== '3d') board3D.open(show);
+    } else if (was === '3d') board3D.close();
     if (mode === 'draw') {
       // Drawing happens on the finished board, flat, one side at a time.
       form.view.value = 'board';
-      if (form.tilt.checked) form.tilt.checked = false;
       if (show !== editing) setShow(editing);
       updateDrawState();
     }
@@ -926,18 +949,25 @@ function start(root) {
     else canvas.removeAttribute('tabindex');
     if (mode !== 'draw') brushCursor.hidden = true;
     syncView();
-    if (mode === 'preview' || mode === 'draw') process(); else draw();
+    if (mode !== 'crop') process(); else draw();
   }
   function setShow(next) {
     if (next === show) return;
     const previous = show; show = next;
     for (const button of root.querySelectorAll('[data-show]')) button.setAttribute('aria-pressed', String(button.dataset.show === show));
     updateStageHint();
+    if (mode === '3d') { board3D.show(next); return; }
     if (mode !== 'preview' || form.view.value === 'export' || previous === 'both' || next === 'both' || reducedMotion() || !canvas.animate) { draw(); return; }
     // Turn the board over: rotate to edge-on, swap the side, rotate back.
     const base = canvas.style.transform || '';
     const out = canvas.animate([{ transform: `${base} rotateY(0deg)` }, { transform: `${base} rotateY(90deg)` }], { duration: 150, easing: 'ease-in', fill: 'forwards' });
     out.finished.then(() => { draw(); canvas.animate([{ transform: `${base} rotateY(-90deg)` }, { transform: `${base} rotateY(0deg)` }], { duration: 190, easing: 'ease-out' }); out.cancel(); }).catch(() => draw());
+  }
+  /** The visitor turned the 3D board: the Front and Back buttons follow, the edited side stays. */
+  function faceTurned(side) {
+    show = side;
+    for (const button of root.querySelectorAll('[data-show]')) button.setAttribute('aria-pressed', String(button.dataset.show === show));
+    updateStageHint();
   }
   function setEditing(id) {
     if (id !== editing) { editing = id; writeForm(); }
@@ -1018,6 +1048,7 @@ function start(root) {
     }));
     updateStageHint();
     if (swapped) { process(); return; }
+    queueAutosave();
     reportPreflight(shared);
     const shapeText = geometry.shape === 'circle' ? `⌀ ${geometry.width} mm` : `${geometry.width} × ${geometry.height} mm`;
     const sideText = id => sideSummary(sides[id]).toLowerCase().replaceAll(' · ', ', ');
@@ -1056,19 +1087,21 @@ function start(root) {
     projectStatus.textContent = message;
     projectStatus.toggleAttribute('data-error', error);
   }
+  // Artwork canvases never change once loaded, so each one is encoded only once.
+  const encoded = new WeakMap();
   function sourcePng(source) {
     if (!source) return Promise.resolve(null);
-    return new Promise((resolve, reject) => {
-      source.toBlob(blob => blob ? resolve(blob) : reject(new Error('An artwork image could not be saved.')), 'image/png');
-    });
-  }
-  async function saveProject() {
-    if (saveProjectButton.disabled) return;
-    if (timer) process();
-    if (!geometryNow) {
-      showProjectStatus('Set valid board dimensions before saving.', true);
-      return;
+    if (!encoded.has(source)) {
+      const png = new Promise((resolve, reject) => {
+        source.toBlob(blob => blob ? resolve(blob) : reject(new Error('An artwork image could not be saved.')), 'image/png');
+      });
+      encoded.set(source, png);
+      png.catch(() => encoded.delete(source));
     }
+    return encoded.get(source);
+  }
+  /** The board as plain data that later edits cannot change, plus its artwork. */
+  function projectSnapshot() {
     const shared = settings();
     const state = {
       board: {
@@ -1077,16 +1110,30 @@ function start(root) {
         preset: form.preset.value, detail: shared.pixelChoice, mask: shared.mask,
         surface: shared.surface, profile: shared.profile,
       },
-      editing, show, view: shared.view, sides,
+      editing, show, view: shared.view,
+      sides: Object.fromEntries(sideIds.map(id => [id, { ...sides[id], source: null }])),
     };
+    return { state: structuredClone(state), sources: sideIds.map(id => sides[id].source) };
+  }
+  async function projectBlob(state, sources) {
+    const [front, back] = await Promise.all(sources.map(sourcePng));
+    return writeProject(state, { front, back });
+  }
+  async function saveProject() {
+    if (saveProjectButton.disabled) return;
+    if (timer) process();
+    if (!geometryNow) {
+      showProjectStatus('Set valid board dimensions before saving.', true);
+      return;
+    }
+    const { state, sources } = projectSnapshot();
     const filename = `${baseName()}.pcbart`;
     projectBusy = true;
     form.inert = true;
     updateProjectButtons();
     showProjectStatus('Saving project…');
     try {
-      const [front, back] = await Promise.all(sideIds.map(id => sourcePng(state.sides[id].source)));
-      save(await writeProject(state, { front, back }), filename);
+      save(await projectBlob(state, sources), filename);
       showProjectStatus(`Saved ${filename}.`);
     } catch (error) {
       showProjectStatus(error.message, true);
@@ -1095,6 +1142,124 @@ function start(root) {
       updateProjectButtons();
     }
   }
+  async function decodeProject(file) {
+    const { project, images } = await readProject(file);
+    // Decode both before replacing any state so an invalid file preserves the current design.
+    const artwork = await Promise.all(sideIds.map(id => images[id] ? readImage(images[id]) : null))
+      .catch(() => { throw new Error('One of the saved artwork images could not be opened.'); });
+    return { project, artwork };
+  }
+  function applyProject({ project, artwork }, extra) {
+    sides = Object.fromEntries(sideIds.map((id, index) => {
+      const side = project.sides[id];
+      return [id, makeSide(artwork[index], side.name, { ...side, ...extra?.sides[id], texts: side.texts.map(item => newText(item)) })];
+    }));
+    const { board } = project;
+    for (const field of ['width', 'height', 'shape', 'radius', 'preset', 'detail', 'mask', 'surface']) {
+      form[field].value = board[field];
+    }
+    setMounting(board.mounting.pattern, board.mounting);
+    form.fabProfile.value = board.profile;
+    form.view.value = project.view;
+    form.exportZoom.value = '1';
+    form.exportChanges.checked = false;
+    detailTouched = extra ? extra.detailTouched : true;
+    editing = project.editing;
+    syncBoardFields();
+    writeForm();
+    setShow(project.show);
+    setMode(project.view === 'board' && project.show !== 'both' ? finishedView() : 'preview');
+  }
+
+  // ---- Autosave: the board stays in this browser between visits ----
+  // `pristine` is the untouched sample or template, which is not worth keeping. `ours` tells
+  // whether the stored board belongs to this tab's work or is one from an earlier visit.
+  const SAVED_NOTE = 'Your board is saved in this browser. Save a project file to keep a copy.';
+  let pristine = '', stored = '', ours = false, autosaveTimer = 0, autosaveReady = false, storage = Promise.resolve();
+  const fingerprint = () => {
+    const { view, highlight, limits, ...board } = settings();
+    return JSON.stringify([board, sideIds.map(id => {
+      const side = sides[id];
+      return [side.version, side.drawVersion, side.strokes.length, sideFields.map(name => side[name]), side.finishes, side.autoLevels, side.texts];
+    })]);
+  };
+  const boardRecord = () => {
+    const { state, sources } = projectSnapshot();
+    const extra = { detailTouched, sides: Object.fromEntries(sideIds.map(id => [id, Object.fromEntries(['sample', 'template', 'example', 'autoSwapped'].map(name => [name, sides[id][name] ?? null]))])) };
+    return async () => ({ project: await projectBlob(state, sources), extra });
+  };
+  /** Storage steps run one after another, so a slow save cannot overwrite a newer one. */
+  function withStorage(task) {
+    storage = storage.then(task).catch(() => { autosaveNote.textContent = 'This browser is not keeping your board. Save a project file before you leave.'; });
+    return storage;
+  }
+  function queueAutosave() {
+    if (!autosaveReady || projectBusy) return;
+    clearTimeout(autosaveTimer);
+    autosaveTimer = setTimeout(autosave, 700);
+  }
+  function autosave() {
+    clearTimeout(autosaveTimer);
+    if (!autosaveReady || projectBusy || !geometryNow) return;
+    const key = fingerprint();
+    if (key === stored || (key === pristine && !ours)) return;
+    const keepOld = !ours, record = boardRecord();
+    stored = key; ours = true;
+    // A ?template= link would replace this board again on reload.
+    if (/[?&](template|example)=/.test(location.search)) history.replaceState(history.state, '', location.pathname + location.hash);
+    withStorage(async () => {
+      try { await storeBoard(await record(), { keepOld }); } catch (error) { if (stored === key) stored = ''; throw error; }
+      autosaveNote.textContent = SAVED_NOTE;
+      if (keepOld) await offerPrevious();
+    });
+  }
+  /** Call just before another board replaces this one: the old board can be brought back. */
+  function retire() {
+    if (!autosaveReady) return;
+    if (timer) process();
+    clearTimeout(autosaveTimer);
+    const key = fingerprint(), unsaved = geometryNow && key !== pristine && key !== stored, wasOurs = ours;
+    if (!unsaved && !wasOurs) return;
+    const record = unsaved ? boardRecord() : null;
+    ours = false; stored = '';
+    withStorage(async () => { await retireBoard(record && await record(), { clear: wasOurs }); await offerPrevious(); });
+  }
+  /** Marks the board that was just loaded as untouched, or as work to keep. */
+  function startFresh({ keep = false } = {}) { pristine = keep ? '' : fingerprint(); stored = ''; }
+  const previousSlot = async () => {
+    if (!ours && await readBoard('current')) return 'current';
+    return await readBoard('previous') ? 'previous' : null;
+  };
+  async function offerPrevious() { bringBack.hidden = !await previousSlot(); }
+  /** Opens a board kept in this browser. Returns false if there is none or it cannot be read. */
+  async function restore(slot) {
+    const record = await readBoard(slot); if (!record) return false;
+    const opened = await decodeProject(record.project);
+    if (slot === 'previous') withStorage(() => removeBoard(slot)); // it swaps places with the board on screen
+    retire();
+    applyProject(opened, record.extra);
+    pristine = ''; stored = slot === 'current' ? fingerprint() : ''; ours = slot === 'current';
+    if (ours) autosaveNote.textContent = SAVED_NOTE;
+    return true;
+  }
+  async function reopen(message, find) {
+    if (projectBusy) return;
+    projectBusy = true; form.inert = true; updateProjectButtons();
+    try {
+      await storage;
+      const slot = await find();
+      if (slot && await restore(slot)) showProjectStatus(message);
+    } catch {
+      showProjectStatus('The board kept in this browser could not be opened.', true);
+    } finally {
+      form.inert = projectBusy = false; updateProjectButtons();
+      autosaveReady = true; queueAutosave();
+      withStorage(offerPrevious);
+    }
+  }
+  bringBack.addEventListener('click', () => { if (timer) process(); reopen('Your previous board is back.', previousSlot); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (timer) process(); autosave(); } });
+
   async function openProject(file) {
     if (!file || projectBusy) return;
     projectBusy = true;
@@ -1102,30 +1267,10 @@ function start(root) {
     updateProjectButtons();
     showProjectStatus('Opening project…');
     try {
-      const { project, images } = await readProject(file);
-      // Decode both before replacing any state so an invalid file preserves the current design.
-      const artwork = await Promise.all(sideIds.map(id => images[id] ? readImage(images[id]) : null))
-        .catch(() => { throw new Error('One of the saved artwork images could not be opened.'); });
-      sides = Object.fromEntries(sideIds.map((id, index) => {
-        const side = project.sides[id];
-        return [id, makeSide(artwork[index], side.name, { ...side, texts: side.texts.map(item => newText(item)) })];
-      }));
-      const { board } = project;
-      for (const field of ['width', 'height', 'shape', 'radius', 'preset', 'detail', 'mask', 'surface']) {
-        form[field].value = board[field];
-      }
-      setMounting(board.mounting.pattern, board.mounting);
-      form.fabProfile.value = board.profile;
-      form.view.value = project.view;
-      form.exportZoom.value = '1';
-      form.exportChanges.checked = false;
-      form.tilt.checked = false;
-      detailTouched = true;
-      editing = project.editing;
-      syncBoardFields();
-      writeForm();
-      setShow(project.show);
-      setMode('preview');
+      const opened = await decodeProject(file);
+      retire();
+      applyProject(opened);
+      startFresh({ keep: true });
       showProjectStatus(`Opened ${file.name}.`);
     } catch (error) {
       showProjectStatus(error.message, true);
@@ -1187,10 +1332,12 @@ function start(root) {
     let copy;
     try { copy = await readArtwork(async () => readImage(await (await fetch(example.url)).blob())); } catch { status.textContent = 'The example could not be loaded. Try your own image instead.'; return; }
     if (board !== sides) return;
+    retire();
     applyPreset(example.preset); form.mask.value = example.mask; form.surface.value = example.surface; form.detail.value = '0.15'; detailTouched = false;
     setMounting('none');
     sides = { front: makeSide(copy, `${example.name} example`, { sample: true, example: id }), back: makeSide(null, 'Plain, no artwork') };
-    syncBoardFields(); editing = 'front'; writeForm(); setShow('front'); setMode('preview');
+    syncBoardFields(); editing = 'front'; writeForm(); setShow('front'); setMode(finishedView());
+    startFresh();
     schedule();
   }
   function rotateSource() {
@@ -1223,12 +1370,11 @@ function start(root) {
     if (sideFields.includes(target.name)) readField(target);
     if (target.name === 'levels') renderLevels();
     if (target.name === 'mask' || target.name === 'surface') paintChips();
-    if (target.name === 'tilt') return;
     syncBoardFields();
     updateOutputs();
     if (['zoom', 'offsetX', 'offsetY', 'fit'].includes(target.name) && mode === 'crop') requestCrop();
     if (['view', 'exportZoom', 'exportChanges'].includes(target.name)) { syncView(); draw(); }
-    else if (target.name === 'surface') draw();
+    else if (target.name === 'surface') { draw(); queueAutosave(); }
     else schedule();
   });
   form.addEventListener('submit', event => event.preventDefault());
@@ -1238,17 +1384,19 @@ function start(root) {
   updateProjectButtons();
   fileInput.addEventListener('change', () => { loadFile(fileInput.files[0]); fileInput.value = ''; });
   $('#pcb-sample').addEventListener('click', () => {
+    retire();
     sides = sampleSides();
     applyPreset('card'); form.mask.value = 'blue'; form.surface.value = 'hasl'; form.detail.value = '0.1';
     setMounting('none');
     detailTouched = false; syncBoardFields();
-    writeForm(); setMode('preview');
+    writeForm(); setMode(finishedView());
+    startFresh();
   });
   $('#pcb-plain').addEventListener('click', () => {
     const side = current();
     if (side.strokes.length) setStrokes(side, []);
     Object.assign(side, { source: null, name: 'Plain, no artwork', sample: false, template: null, texts: [], version: ++version });
-    writeForm(); setMode('preview');
+    writeForm(); setMode(finishedView());
   });
   const tabs = [...root.querySelectorAll('[data-side]')];
   for (const tab of tabs) {
@@ -1268,7 +1416,7 @@ function start(root) {
   });
   for (const button of root.querySelectorAll('[data-mode]')) button.addEventListener('click', () => setMode(button.dataset.mode));
   for (const button of root.querySelectorAll('[data-mode-switch]')) button.addEventListener('click', () => {
-    setMode(button.dataset.modeSwitch);
+    setMode(button.dataset.modeSwitch === 'preview' ? looking : button.dataset.modeSwitch);
     if (button.dataset.modeSwitch === 'crop') stage.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
   });
   cropTools.addEventListener('click', event => {
@@ -1313,7 +1461,7 @@ function start(root) {
     element.scrollIntoView({ block, behavior: reducedMotion() ? 'auto' : 'smooth' });
   }
   $('[data-goto-preview]').addEventListener('click', () => {
-    if (mode === 'crop') setMode('preview');
+    if (mode === 'crop') setMode(looking);
     jumpTo(previewControls);
   });
   $('[data-goto-artwork]').addEventListener('click', () => jumpTo(artworkControls));
@@ -1334,17 +1482,16 @@ function start(root) {
     status.textContent = 'Rendering a high-resolution picture…';
     setTimeout(() => {
       if (!results.front) return;
-      exportPreview().toBlob(blob => {
-        if (blob) save(blob, `${baseName()}-${show}.png`);
+      (mode === '3d' ? board3D.picture() : exportPreview()).toBlob(blob => {
+        if (blob) save(blob, `${baseName()}-${mode === '3d' ? '3d' : show}.png`);
         if (!timer && results.front) report();
       }, 'image/png');
     }, 30);
   });
 
-  // Pointer input: crop (drag, pinch, wheel) or a gentle 3D tilt in the preview.
+  // Pointer input on the flat board: crop (drag, pinch, wheel), draw or move text.
   const pointers = new Map();
-  let tilt = null, pinch = null, textDrag = null;
-  const tiltBoard = (x, y) => { canvas.style.transform = `rotateX(${y}deg) rotateY(${x}deg)`; };
+  let pinch = null, textDrag = null;
   stage.addEventListener('pointerdown', event => {
     if (mode === 'draw') {
       if (!liveStroke && event.button === 0) startStroke(event);
@@ -1373,12 +1520,10 @@ function start(root) {
         return;
       }
     }
-    if (form.view.value === 'export' || !form.tilt.checked) return;
-    tilt = { x: event.clientX, y: event.clientY }; stage.setPointerCapture(event.pointerId);
   });
   /** Pointer position in mm on the single board shown in the preview, or null. */
   function boardMm(event) {
-    if (mode !== 'preview' || form.view.value === 'export' || show === 'both' || form.tilt.checked || !geometryNow) return null;
+    if (mode !== 'preview' || form.view.value === 'export' || show === 'both' || !geometryNow) return null;
     const rect = canvas.getBoundingClientRect(); if (!rect.width) return null;
     const x = (event.clientX - rect.left) / rect.width * geometryNow.width, y = (event.clientY - rect.top) / rect.height * geometryNow.height;
     return x >= 0 && y >= 0 && x <= geometryNow.width && y <= geometryNow.height ? { x, y } : null;
@@ -1400,7 +1545,7 @@ function start(root) {
       schedule();
       return;
     }
-    if (mode === 'preview' && !tilt) { const point = boardMm(event); stage.classList.toggle('can-move-text', !!point && textAt(show, point.x, point.y) >= 0); }
+    if (mode === 'preview') { const point = boardMm(event); stage.classList.toggle('can-move-text', !!point && textAt(show, point.x, point.y) >= 0); }
     if (mode === 'crop') {
       const last = pointers.get(event.pointerId); if (!last) return;
       const point = { x: event.clientX, y: event.clientY };
@@ -1416,14 +1561,11 @@ function start(root) {
       placementChanged();
       return;
     }
-    if (!tilt) return;
-    tiltBoard(Math.max(-35, Math.min(35, (event.clientX - tilt.x) / 6)), Math.max(-35, Math.min(35, -(event.clientY - tilt.y) / 6)));
   });
   const release = event => {
     if (liveStroke && event.pointerId === liveStroke.pointerId) { finishStroke(); return; }
     if (textDrag) { textDrag = null; stage.classList.remove('is-moving-text'); return; }
-    if (pointers.delete(event.pointerId)) { if (pointers.size < 2) pinch = null; if (!pointers.size) stage.classList.remove('is-dragging'); return; }
-    if (!tilt) return; tilt = null; canvas.style.transform = form.tilt.checked ? 'rotateX(18deg) rotateY(-14deg)' : '';
+    if (pointers.delete(event.pointerId)) { if (pointers.size < 2) pinch = null; if (!pointers.size) stage.classList.remove('is-dragging'); }
   };
   stage.addEventListener('pointerup', release); stage.addEventListener('pointercancel', release);
   stage.addEventListener('pointerleave', () => { if (mode === 'draw' && !liveStroke) { cursorAt = null; brushCursor.hidden = true; } });
@@ -1450,7 +1592,7 @@ function start(root) {
     else if (key === 'e') setTool('erase');
     else if (key === '[') setBrushSize(brush.size - (brush.size > 2 ? 0.5 : 0.1));
     else if (key === ']') setBrushSize(brush.size + (brush.size >= 2 ? 0.5 : 0.1));
-    else if (key === 'escape') setMode('preview');
+    else if (key === 'escape') setMode(looking);
     else return;
     event.preventDefault();
   });
@@ -1468,11 +1610,27 @@ function start(root) {
     if (moves[event.key]) moveBy(...moves[event.key]);
     else if (event.key === '+' || event.key === '=') zoomAt(0.5, 0.5, 1.1);
     else if (event.key === '-') zoomAt(0.5, 0.5, 1 / 1.1);
-    else if (event.key === 'Enter' || event.key === 'Escape') { setMode('preview'); return; }
+    else if (event.key === 'Enter' || event.key === 'Escape') { setMode(looking); return; }
     else return;
     event.preventDefault(); placementChanged();
   });
-  form.tilt.addEventListener('change', syncView);
+
+  // ---- 3D view ----
+  const spinButton = tools3D.querySelector('[data-3d="spin"]');
+  try {
+    board3D = createBoard3D(canvas3D, {
+      finishIds, reducedMotion, onFace: faceTurned,
+      onSpin: spinning => spinButton.setAttribute('aria-pressed', String(spinning)),
+    });
+  } catch (error) { console.error(error); }
+  button3D.hidden = !board3D;
+  tools3D.addEventListener('click', event => {
+    const action = event.target.closest('[data-3d]')?.dataset['3d'];
+    if (action === 'spin') board3D.toggleSpin();
+    else if (action === 'flip') setShow(show === 'front' ? 'back' : 'front');
+    else if (action === 'reset') board3D.reset();
+    else if (action) board3D.zoomBy(action === 'in' ? 1.25 : 1 / 1.25);
+  });
 
   // Sticky parts of the studio sit just below the site's sticky header.
   const trackHeader = () => { const band = document.querySelector('.site-header-band'); if (!band) return false; new ResizeObserver(() => root.style.setProperty('--pcb-top', `${band.offsetHeight}px`)).observe(band); return true; };
@@ -1482,14 +1640,20 @@ function start(root) {
   // A link like /projects/pcb-art-studio/?template=badge opens straight on that template.
   const linked = new URLSearchParams(location.search).get('template');
   const linkedExample = new URLSearchParams(location.search).get('example');
+  if (board3D) setMode('3d');
   if (linked && Object.hasOwn(templates, linked)) {
     $('#pcb-templates').open = true;
     applyTemplate(linked, { focus: false });
   }
   else { syncBoardFields(); writeForm(); }
+  const opensLink = (linked && Object.hasOwn(templates, linked)) || (linkedExample && Object.hasOwn(examples, linkedExample));
   if (linkedExample && Object.hasOwn(examples, linkedExample)) loadExample(linkedExample);
   root.classList.add('is-ready');
   process();
+  startFresh();
+  // Pick up the board from the last visit, unless a link asks for a template or example.
+  if (opensLink) { autosaveReady = true; withStorage(offerPrevious); }
+  else reopen('Picked up where you left off.', async () => await readBoard('current') ? 'current' : null);
 }
 
 let noiseCanvas = null;
