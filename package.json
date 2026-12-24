@@ -12,6 +12,7 @@
     "test:enhancements": "node scripts/fileforge-enhancements.mjs",
     "test:pages": "node scripts/site-pages.mjs",
     "test:next": "node scripts/fileforge-next.mjs",
+    "test:recipes": "node scripts/recipes-check.mjs",
     "test:ocr": "node scripts/fileforge-ocr.mjs",
     "test:offline": "node scripts/offline-smoke.mjs",
     "test:workspace": "node scripts/workspace-smoke.mjs",

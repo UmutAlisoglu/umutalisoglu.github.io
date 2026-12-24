@@ -1,5 +1,6 @@
 // Shared, visible selection facts. Keep these aligned with each engine's checks.
 export const toolUsage = {
+  recipes: ['JPG, PNG, WebP, GIF, BMP, HEIC and PDF · up to 500 files and 1 GB per run, 40 MB per image and 100 MB per PDF.', 'Resize, convert, remove GPS data, make scans searchable, compress and rename, in the order you choose. You get one ZIP.', false],
   'word-pdf': ['One DOCX up to 10 MB; up to 20 output pages.', 'Preview-based export with flattened page images. Fonts, complex layouts and page breaks may differ. No legacy DOC, macros or embedded objects.', false],
   'powerpoint-pdf': ['One PPTX up to 10 MB; 1–20 slides.', 'Static, flattened page images. Fonts, charts and effects may differ; no animation, media playback, legacy PPT or embedded objects. External content is blocked.', false],
   'text-pdf': ['Paste up to 200,000 characters or open one UTF-8 TXT up to 1 MB.', 'A4 or US Letter, 9–24 pt. Up to 100 pages. Unsupported font characters are replaced with squares and reported.', false],
@@ -18,7 +19,7 @@ export const toolUsage = {
   svg: ['JPG, PNG, WebP, GIF or BMP · one image up to 20 MB / 40 megapixels.', 'Traces shapes; a photograph becomes a vector approximation.', true],
   crop: ['JPG, PNG, WebP, GIF or BMP · one image up to 20 MB / 40 megapixels.', 'Animated images use the first frame.', true],
   'pdf-images': ['One unlocked PDF up to 25 MB · export up to 50 selected pages / 150 MB output.', 'Renders pages into pixels; this doesn’t edit the PDF’s text.', true],
-  text: ['JPG, PNG, WebP, GIF or BMP ≤20 MB / 12 MP; PDF ≤25 MB / 10 selected pages.', 'English, German or Turkish. Exports editable text, not a searchable PDF.', false],
+  text: ['JPG, PNG, WebP, GIF or BMP ≤20 MB / 12 MP; PDF ≤25 MB / 10 selected pages.', 'English, German or Turkish. Exports editable text. Scanned PDFs can also be saved as a searchable PDF.', false],
   screenshot: ['PNG, JPG or WebP · one image up to 20 MB / 20 megapixels.', 'Frames an image you choose; it doesn’t capture your screen.', false],
   edit: ['One unlocked PDF up to 25 MB · up to 200 pages.', 'Click lines to change words on non-fillable PDFs, run local OCR on scans, find & replace across pages, double-click anywhere to type, sign, draw, highlight, fill forms and rearrange pages. Covered text stays underneath unless flattened.', true],
   inspect: ['Any file type · one file up to 100 MB.', 'Reads the format, metadata and embedded data without changing the file. It is not a virus scanner, and encrypted parts stay unreadable.', false],
