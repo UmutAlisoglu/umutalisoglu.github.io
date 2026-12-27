@@ -9,11 +9,12 @@ export const toolPages = [
 ];
 
 export const advancedTools = [
+  { id: 'recipes', slug: 'recipes', name: 'Recipes', symbol: '≣', short: 'Set up once, run on a folder', description: 'Line up steps such as resize, convert and remove GPS data, run them on a whole folder and download one ZIP. Also makes scanned PDFs searchable.', color: 'blue', category: 'Documents', keywords: 'recipe recipes batch bulk folder many multiple several automate automation preset workflow chain steps rename resize gps searchable scan ocr zip' },
   { id: 'background', slug: 'remove-background', name: 'Remove background', symbol: '◐', short: 'A clean, transparent PNG', description: 'Keep the subject and remove the background from a photo.', color: 'mint', category: 'Images', keywords: 'image photo picture background bg remove remover removal transparent transparency cutout cut out erase person portrait product' },
   { id: 'svg', slug: 'image-to-svg', name: 'Image → SVG', symbol: '◇', short: 'Pixels into vector shapes', description: 'Trace logos, icons and drawings into an editable SVG.', color: 'purple', category: 'Images', keywords: 'image photo picture png jpg jpeg svg vector vectorize vectorise trace tracing logo icon drawing illustration convert converter' },
   { id: 'crop', slug: 'crop-image', name: 'Crop an image', symbol: '⌗', short: 'Keep the part you need', description: 'Crop a photo or screenshot with a free selection or a fixed ratio.', color: 'pink', category: 'Images', keywords: 'image photo picture crop cropping screenshot cut frame ratio aspect square portrait landscape' },
   { id: 'pdf-images', slug: 'pdf-to-images', name: 'PDF → images', symbol: '▥', short: 'Pages as PNG or JPG', description: 'Export selected PDF pages as images or download them together in a ZIP.', color: 'yellow', category: 'PDFs', keywords: 'pdf image images png jpg jpeg export render convert converter document page photo picture zip' },
-  { id: 'text', slug: 'extract-text', name: 'Extract text', symbol: 'T', short: 'Screenshots & scans into words', description: 'Read text from images or scanned PDF pages, edit it and download a TXT file.', color: 'blue', category: 'Documents', keywords: 'ocr text txt extract read recognize recognise recognition screenshot photo image png jpg jpeg webp pdf scan scanned document copy words english german turkish' },
+  { id: 'text', slug: 'extract-text', name: 'Extract text', symbol: 'T', short: 'Screenshots & scans into words', description: 'Read text from images or scanned PDF pages, edit it and download a TXT file or a searchable PDF.', color: 'blue', category: 'Documents', keywords: 'ocr searchable text txt extract read recognize recognise recognition screenshot photo image png jpg jpeg webp pdf scan scanned document copy words english german turkish' },
   { id: 'screenshot', slug: 'screenshot-studio', name: 'Screenshot studio', symbol: '▱', short: 'Screenshots worth sharing', description: 'Frame your screenshot with a background, spacing and a caption. Export a polished image.', color: 'purple', category: 'Images', keywords: 'screenshot screen image photo png jpg jpeg webp mockup mock up studio browser window frame border presentation poster thumbnail sharing share design caption gradient background' },
   { id: 'scanner', slug: 'document-scanner', name: 'Document scanner', symbol: '⌑', short: 'A photo into a clean page', description: 'Straighten a photographed page, clean up the paper and save an image or PDF.', color: 'mint', category: 'Documents', keywords: 'document scanner scan scanning photo photograph picture image paper receipt page perspective straighten skew deskew corners clean cleanup png jpg jpeg webp bmp gif pdf' },
   { id: 'heic', slug: 'heic-to-jpg', name: 'HEIC → JPG', symbol: '◩', short: 'iPhone photos, ready to use', description: 'Convert one HEIC or HEIF photo to a shareable JPG on your device.', color: 'pink', category: 'Images', keywords: 'heic heif iphone apple photo jpg jpeg convert conversion' },
@@ -34,7 +35,7 @@ export const documentTools = [
   { id: 'data', slug: 'csv-json', name: 'CSV ↔ JSON', symbol: '{}', short: 'Small data, less fiddling', description: 'Convert CSV rows to JSON objects or a JSON object array to CSV. Everything stays in this tab.', color: 'purple', category: 'Documents', keywords: 'csv json convert converter table data rows spreadsheet format' },
 ];
 export const allToolPages = [...toolPages, ...advancedTools, ...documentTools];
-export const toolCatalog = [imagePdf, advancedTools[0], toolPages[4], toolPages[0], advancedTools[1], advancedTools[2], advancedTools[3], toolPages[3], toolPages[1], toolPages[2], advancedTools[4], advancedTools[5], advancedTools[6], ...advancedTools.slice(7), ...documentTools];
+export const toolCatalog = [imagePdf, advancedTools[1], toolPages[4], toolPages[0], advancedTools[2], advancedTools[3], advancedTools[4], toolPages[3], toolPages[1], toolPages[2], advancedTools[5], advancedTools[6], advancedTools[7], ...advancedTools.slice(8), advancedTools[0], ...documentTools];
 export const toolCategories = ['All tools', 'Images', 'PDFs', 'Video', 'Documents'];
 export const featuredTools = [toolPages[1], toolPages[0], toolPages[4], toolPages[2]];
 
@@ -97,6 +98,7 @@ export function renderToolCards(tools, compact = false) {
 }
 
 export const jobGroups = [
+  { title: 'Do it once for a whole folder', description: 'Save the steps you repeat and run them on every photo or PDF at the same time.', ids: ['recipes'] },
   { title: 'Documents, without the upload', description: 'Turn Word files, slides and notes into PDFs, pull out text or switch between CSV and JSON. Free to use. No account.', ids: ['word-pdf', 'powerpoint-pdf', 'text-pdf', 'pdf-text', 'data'] },
   { title: 'Edit and tidy a PDF', description: 'Fix text in a PDF, shrink image-heavy files, extract pages, put them in order or combine documents.', ids: ['edit', 'compress', 'split', 'organize', 'merge', 'image-pdf', 'pdf-images'] },
   { title: 'Fix a document photo', description: 'Straighten the page, read its text or share a spreadsheet as a PDF.', ids: ['scanner', 'text', 'spreadsheet'] },

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>File recipes for whole folders | FileForge by Alisoglu</title>
+  <meta name="description" content="Set up steps once, such as resize, convert and remove GPS data, and run them on a whole folder. Scanned PDFs become searchable. Everything stays on your device.">
+  <meta name="theme-color" content="#f9f8f5"><link rel="canonical" href="https://alisoglu.com/tools/recipes/">
+  <meta property="og:type" content="website"><meta property="og:title" content="File recipes for whole folders | FileForge by Alisoglu">
+  <meta property="og:description" content="Set up steps once and run them on a whole folder. You get one ZIP back, and nothing is uploaded.">
+  <meta property="og:url" content="https://alisoglu.com/tools/recipes/"><meta property="og:image" content="https://alisoglu.com/assets/social-card.png">
+  <link rel="icon" href="/assets/monogram.svg" type="image/svg+xml"><link rel="stylesheet" href="/hub.css"><link rel="stylesheet" href="/site.css">
+  <script type="module" src="/src/fileforge/recipes-ui.js"></script>
+</head>
+<body>
+<site-header></site-header>
+<main id="main" class="wrap tool-page dedicated-tool">
+  <div class="breadcrumbs"><a href="/tools/">Tools</a><span aria-hidden="true">/</span><span>Recipes</span></div>
+  <div class="page-intro"><p class="eyebrow">FileForge / Whole folders</p><h1>Set it up once.<br><em>Run it on a folder.</em></h1><p>Put a few steps in a row and run them on every file in a folder.</p><span class="local-badge"><span class="status-dot"></span> Files stay on your device</span></div>
+  <div class="advanced-layout">
+    <section id="recipe-workspace" class="tool-panel recipe-workspace" aria-labelledby="recipe-title">
+      <h2 id="recipe-title">Recipe</h2>
+      <div class="recipe-columns">
+        <fieldset id="recipe-build" class="recipe-build">
+          <legend class="sr-only">Build your recipe</legend>
+          <div class="recipe-shelf"><p id="recipe-starters-label">Start from</p><div id="recipe-starters" role="group" aria-labelledby="recipe-starters-label"></div></div>
+          <div id="recipe-saved-group" class="recipe-shelf" hidden><p id="recipe-saved-label">Your recipes</p><div id="recipe-saved" role="group" aria-labelledby="recipe-saved-label"></div></div>
+          <div class="recipe-name-row"><label class="recipe-field" for="recipe-name"><span>Recipe name</span><input id="recipe-name" type="text" maxlength="60" autocomplete="off"></label><button id="recipe-save" type="button" class="button secondary">Save recipe</button></div>
+          <ol id="recipe-steps" class="recipe-steps" aria-label="Steps, in order"></ol>
+          <p id="recipe-no-steps" class="recipe-no-steps" hidden>This recipe has no steps yet. Add the first one below.</p>
+          <div id="recipe-add" class="recipe-add" role="group" aria-label="Add a step"></div>
+        </fieldset>
+        <div class="recipe-files">
+          <label id="recipe-drop" class="drop-zone recipe-drop" for="recipe-input"><span class="drop-icon" aria-hidden="true">↥</span><strong>Drop a folder or files here</strong><span>or choose files. Photos, images and PDFs.</span><input id="recipe-input" type="file" multiple aria-label="Choose files"></label>
+          <input id="recipe-folder" type="file" webkitdirectory multiple hidden aria-label="Choose a folder">
+          <div class="recipe-pick"><button id="recipe-choose-folder" type="button" class="button secondary">Choose a folder</button><button id="recipe-sample" type="button" class="text-button">Try a sample folder</button></div>
+          <div class="recipe-selection"><strong id="recipe-summary">No files yet</strong><button id="recipe-clear" type="button" class="text-button" hidden>Clear files</button></div>
+          <ul id="recipe-plan" class="recipe-plan" aria-label="What each file type turns into"></ul>
+          <p id="recipe-reader-note" class="recipe-note" hidden>Reading scans takes a few seconds per page. The text reader (about 7 MB) loads the first time.</p>
+          <div class="recipe-actions"><button id="recipe-run" type="button" class="button primary" disabled>Run recipe</button><button id="recipe-cancel" type="button" class="button secondary" hidden>Cancel</button></div>
+          <progress id="recipe-progress" max="1" value="0" aria-label="Recipe progress" hidden></progress>
+          <p id="recipe-status" class="recipe-status" role="status" aria-live="polite">Choose files or a folder, or try the sample.</p>
+        </div>
+      </div>
+      <section id="recipe-result" class="recipe-result" aria-labelledby="recipe-result-title" hidden>
+        <div class="recipe-result-head"><div><h3 id="recipe-result-title" tabindex="-1"></h3><p id="recipe-result-detail"></p></div><a id="recipe-download" class="button primary">Download ZIP</a></div>
+        <ul id="recipe-rows" class="recipe-rows" aria-label="Every file in this run" tabindex="0"></ul>
+      </section>
+      <noscript><p>Enable JavaScript to run recipes on your device.</p></noscript>
+    </section>
+    <aside class="advanced-sidebar" aria-label="More FileForge tools"><advanced-tool-links></advanced-tool-links></aside>
+  </div>
+  <section class="tool-guide" aria-labelledby="guide-title"><div><p class="eyebrow">Three simple steps</p><h2 id="guide-title">One recipe, many files.</h2><ol class="steps-list"><li><h3>Line up the steps</h3><p>Start from a ready recipe or add your own steps. They run from top to bottom.</p></li><li><h3>Add a folder</h3><p>You see how many files each step reaches before anything runs. Files that no step fits are left out.</p></li><li><h3>Take the ZIP</h3><p>Folders inside your folder are kept. Save the recipe and use it again next time.</p></li></ol></div><aside class="limit-note"><h3>Before you start</h3><p>Up to 500 files and 1 GB per run. Images up to 40 MB, HEIC up to 20 MB, PDFs up to 100 MB and 100 pages. On a phone, start with a smaller folder. Password-protected and signed PDFs are left out of the ZIP with a note.</p><a class="text-link" href="/contact/">Found a bug? →</a></aside></section>
+  <section class="faq-section" aria-labelledby="faq-title"><div><p class="eyebrow">Good to know</p><h2 id="faq-title">A few answers.</h2></div><div class="faq-list"><details><summary>Are my files uploaded?</summary><p>No. Every step runs in this browser tab. Your original files are not changed.</p></details><details><summary>What does a saved recipe contain?</summary><p>Its name and its steps. It is stored in this browser when you press Save, and removed when you delete it. Files and file names are never stored.</p></details><details><summary>How do scans become searchable?</summary><p>The page is read on your device in English, German or Turkish. The words are placed invisibly behind the scan, so the page looks the same but you can search it and copy from it. The reader can misread small, crooked or handwritten text.</p></details><details><summary>What if one file fails?</summary><p>The rest carries on. The file is listed with the reason and is not in the ZIP.</p></details></div></section>
+  <aside class="privacy-strip"><div><h2>Your files stay with you.</h2><p>No file upload, account or saved conversion history. Download your result before leaving the page.</p></div><a href="/privacy/">How privacy works →</a></aside>
+</main><site-footer></site-footer>
+</body></html>

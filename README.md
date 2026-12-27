@@ -51,6 +51,14 @@ Run `npm run test:experience` to check the site-wide tool finder, shareable dire
 
 Use Image Studio for batch conversion and resizing, or the guided product-photo job for manual cutout refinement and cropping. Product Kit Studio has been retired; its old URL remains as a noindex page linking to those tools.
 
+## Recipes for whole folders
+
+`/tools/recipes/` runs a list of steps (resize, convert, remove GPS data, make scans searchable, compress, rename) on up to 500 files and returns one ZIP. `src/fileforge/recipes.js` holds the steps as plain data and works out from the file names what each step will do. `recipe-run.js` runs them in up to three workers and reuses the engines behind the single tools. Saved recipes live in local storage and contain only names and steps.
+
+Searchable PDFs keep the scanned page as it is. `word-layer.js` turns the reader's word boxes into page positions and `searchable-pdf.js` writes them behind the page as invisible text.
+
+Run `npm run test:recipes` against the production preview for a real folder run, GPS removal, a searchable scan, saved recipes, broken files and narrow screens.
+
 ## Guided Quick Jobs
 
 `/tools/workspace/?job=attachment`, `?job=product`, and `?job=document` open guided tasks using the existing local engines. Attachment preparation routes an image, HEIC, PDF or short video to an appropriate tool. Product images pass a cutout through a crop and PNG export. Document photos pass through the scanner and an image-to-PDF export. Each step requires review; no model or video engine starts automatically. The full toolbox remains available, and resetting returns to the original file.
@@ -90,7 +98,7 @@ Selected files are processed on the visitor’s device. There’s no conversion 
 
 The workspace keeps files and results in memory. Download what you need before leaving. Optional favourites and image settings are stored locally only when requested. Offline installation is optional and caches public tool assets, never selected files or results. The service worker is scoped to `/tools/`; the separately hosted game manages its own storage.
 
-Background removal uses the bundled U2NETP model. OCR supports English, German and Turkish; its output is editable text, not a searchable PDF. Browser tools and the Windows app have different capabilities. More detail is on the [project page](https://alisoglu.com/projects/fileforge/) and [privacy page](https://alisoglu.com/privacy/).
+Background removal uses the bundled U2NETP model. OCR supports English, German and Turkish; its output is editable text or, for scanned PDFs, a searchable PDF. Browser tools and the Windows app have different capabilities. More detail is on the [project page](https://alisoglu.com/projects/fileforge/) and [privacy page](https://alisoglu.com/privacy/).
 
 The contact form prepares a draft locally. Visitors review and send it through their own email app or GitHub.
 

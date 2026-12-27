@@ -1,0 +1,17 @@
+/* Only what the demo adds to Repodock's own page. */
+.demo-note { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 9px 24px; border-bottom: 1px solid var(--line); background: var(--accent-soft); font-size: 13px; }
+.demo-note span { flex: 1 1 280px; }
+.demo-note a { color: var(--accent); }
+
+/* The browser window that opens when a visitor looks at a running app. */
+dialog.demo-browser { width: min(860px, calc(100vw - 32px)); overflow: hidden; }
+.demo-browser .bar { display: flex; gap: 10px; align-items: center; padding: 9px 12px; background: var(--side); border-bottom: 1px solid var(--line); }
+.demo-browser .address { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 6px 12px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); }
+.demo-browser .site { height: min(440px, calc(100vh - 160px)); overflow: auto; background: #fff; }
+
+@media (max-width: 900px) {
+  .demo-note { padding-left: 16px; padding-right: 16px; }
+  .grid { grid-template-columns: minmax(0, 1fr); } /* an open log would otherwise widen its card past the screen */
+}
+/* Phones zoom into fields with smaller text. */
+@media (pointer: coarse) { input[type=text], input[type=search], input[type=number], input[type=password], select { font-size: 16px; } }

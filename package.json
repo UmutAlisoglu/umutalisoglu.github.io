@@ -12,6 +12,7 @@
     "test:enhancements": "node scripts/fileforge-enhancements.mjs",
     "test:pages": "node scripts/site-pages.mjs",
     "test:next": "node scripts/fileforge-next.mjs",
+    "test:recipes": "node scripts/recipes-check.mjs",
     "test:ocr": "node scripts/fileforge-ocr.mjs",
     "test:offline": "node scripts/offline-smoke.mjs",
     "test:workspace": "node scripts/workspace-smoke.mjs",
@@ -29,8 +30,10 @@
     "test:experience": "node scripts/experience-check.mjs",
     "test:quick-jobs": "node scripts/quick-jobs-check.mjs",
     "test:products": "node scripts/product-pages-check.mjs",
+    "test:repodock-demo": "node scripts/repodock-demo-check.mjs",
     "test:inspector": "node scripts/file-inspector-check.mjs",
     "test:pdf-editor": "node scripts/pdf-editor-check.mjs",
+    "test:pcb": "node scripts/pcb-studio-check.mjs",
     "check:releases": "node scripts/check-desktop-releases.mjs",
     "check:seo": "node scripts/check-seo.mjs"
   },

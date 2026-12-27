@@ -53,6 +53,14 @@ try {
   await page.goto(base);
   await page.locator('#work').scrollIntoViewIfNeeded();
   assert.equal(await page.locator('#work .row').count(), 4);
+  // Home menu: down chooses the next project, right turns its picture, and the choice survives a reload.
+  await page.keyboard.press('ArrowDown');
+  await page.locator('#fileforge .info').waitFor({ state: 'visible' });
+  await page.locator('#skate-scape .info').waitFor({ state: 'hidden' });
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await page.locator('#fileforge .pager p').textContent(), 'Editing a PDF');
+  await page.reload();
+  assert.equal(await page.locator('#work .menu a.on').textContent(), 'FileForge');
   assert.equal(await page.locator('.site-header-band').evaluate(node => getComputedStyle(node).position), 'sticky');
   console.log('PASS navigation, viewport changes, project index and sticky header.');
 

@@ -32,9 +32,10 @@ Umut is currently building a PCB AIO Tool and preparing a first test board from 
 - [PDF to text](https://alisoglu.com/tools/pdf-to-text/index.md): Extract existing selectable text without OCR.
 - [CSV and JSON](https://alisoglu.com/tools/csv-json/index.md): CSV rows and flat JSON object arrays.
 - [Excel to PDF](https://alisoglu.com/tools/excel-to-pdf/index.md): XLSX and CSV tables, not complete Excel print layouts.
-- [Extract text](https://alisoglu.com/tools/extract-text/index.md): Local OCR for images and selected scanned PDF pages in English, German and Turkish.
+- [Extract text](https://alisoglu.com/tools/extract-text/index.md): Local OCR for images and selected scanned PDF pages in English, German and Turkish, as TXT or a searchable PDF.
 
 ## More tools
+- [Recipes](https://alisoglu.com/tools/recipes/index.md): Save steps such as resize, convert, remove GPS data, make scans searchable, compress and rename, and run them on a whole folder into one ZIP.
 - [Connected workspace](https://alisoglu.com/tools/workspace/index.md): Pass results between compatible tools in memory.
 - [Image studio](https://alisoglu.com/tools/image-converter/index.md): Resize, convert, batch images and create PDFs.
 - [PDF organizer](https://alisoglu.com/tools/pdf-organizer/index.md): Preview, rotate and reorder pages.

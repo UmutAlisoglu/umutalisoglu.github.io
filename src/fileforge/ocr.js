@@ -8,13 +8,13 @@ const workspace = $('#ocr-workspace'), input = $('#ocr-input'), drop = $('#ocr-d
 const languageNames = { eng: 'English', deu: 'German', tur: 'Turkish' };
 const engineSizes = { eng: '7 MB', deu: '5.4 MB', tur: '6.2 MB' };
 let selected = null, bitmap = null, sourceURL = null, outputURL = null;
-let active = null, loading = false, revision = 0, resultDetail = '';
+let active = null, loading = false, revision = 0, resultDetail = '', layers = null, savingPDF = false;
 
 function report(message, progress, error = false) {
   $('#ocr-status').textContent = message; $('#ocr-status').classList.toggle('is-error', error);
   if (typeof progress === 'number') $('#ocr-progress').value = Math.max(0, Math.min(1, progress));
 }
-function busy() { return Boolean(active) || loading; }
+function busy() { return Boolean(active) || loading || savingPDF; }
 function updateBusy() {
   const processing = busy(); workspace.setAttribute('aria-busy', String(processing));
   input.disabled = processing; $('#ocr-options').disabled = processing;
@@ -22,10 +22,10 @@ function updateBusy() {
   $('#ocr-run').disabled = processing || !selected;
   $('#ocr-cancel').hidden = !active; $('#ocr-progress').hidden = !active;
   drop.setAttribute('aria-disabled', String(processing));
-  $('#ocr-text').disabled = processing; $('#ocr-copy').disabled = processing; $('#ocr-download').disabled = processing; $('#ocr-prepare').disabled = processing;
+  $('#ocr-text').disabled = processing; $('#ocr-copy').disabled = processing; $('#ocr-download').disabled = processing; $('#ocr-prepare').disabled = processing; $('#ocr-searchable').disabled = processing;
 }
 function clearOutput() {
-  $('#ocr-result').hidden = true; $('#ocr-text').value = ''; $('#ocr-prepare').hidden = true;
+  $('#ocr-result').hidden = true; $('#ocr-text').value = ''; $('#ocr-prepare').hidden = true; $('#ocr-searchable').hidden = true; layers = null;
   $('#ocr-count').textContent = ''; $('#ocr-result-detail').textContent = ''; resultDetail = '';
   if (outputURL) URL.revokeObjectURL(outputURL); outputURL = null;
   invalidateToolResult();
@@ -117,7 +117,7 @@ async function start() {
       const { recognizePDF } = await import('./ocr-pdf.js'); job.controller.signal.throwIfAborted();
       result = await recognizePDF(selected, $('#ocr-pdf-pages').value, job.controller.signal, async (blob, index, total, page) => {
         job.index = index; job.total = total; job.label = `Reading page ${page} · ${index + 1} of ${total}`;
-        return job.engine.recognize(blob);
+        return job.engine.recognize(blob, { text: true, blocks: true });
       }, (message, progress) => report(message, .15 + .8 * progress));
     } else {
       const size = scaledSize(bitmap.width, bitmap.height, 3000);
@@ -135,6 +135,7 @@ async function start() {
     resultDetail = `${languageNames[language]} · ${result.pages} ${result.pages === 1 ? 'page' : 'pages'}`;
     const confidence = Number(result.confidence);
     $('#ocr-result-detail').textContent = `${resultDetail}${Number.isFinite(confidence) ? ` · engine confidence ${Math.round(confidence)}% (not an accuracy guarantee)` : ''}`;
+    layers = result.layers?.some(layer => layer.words.length) ? result.layers : null; $('#ocr-searchable').hidden = !layers;
     $('#ocr-result').hidden = false;
     publishDraft(); report(result.text.trim() ? 'Text extracted. Review it, make your edits, then copy or download.' : 'No readable text found. Try another language, layout, or a sharper image.', 1);
   } catch (error) {
@@ -156,6 +157,19 @@ $('#ocr-language').addEventListener('change', () => { const language = $('#ocr-l
 $('#ocr-text').addEventListener('input', () => { countText(); invalidateToolResult(); $('#ocr-prepare').hidden = false; });
 $('#ocr-prepare').addEventListener('click', () => { publishDraft(); report('Your edited text is ready to download or continue with.'); });
 $('#ocr-download').addEventListener('click', () => { const draft = publishDraft(), link = document.createElement('a'); link.href = draft.url; link.download = draft.name; link.click(); report('Your current text is ready in the download.'); });
+$('#ocr-searchable').addEventListener('click', async () => {
+  if (!layers || busy()) return;
+  savingPDF = true; updateBusy(); report('Placing the words behind your pages…');
+  const controller = new AbortController(), stop = () => controller.abort(); window.addEventListener('pagehide', stop, { once: true });
+  try {
+    const { makeSearchable } = await import('./recipe-run.js');
+    const { blob } = await makeSearchable(selected, layers, controller.signal), url = URL.createObjectURL(blob);
+    const link = document.createElement('a'); link.href = url; link.download = resultName(selected.name, 'pdf').replace(/-fileforge\.pdf$/, '-searchable.pdf'); link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    report('Your searchable PDF is ready in the download. Pages that already had text are unchanged.');
+  } catch (error) { report(error.message || 'The searchable PDF could not be created.', undefined, true); }
+  finally { window.removeEventListener('pagehide', stop); savingPDF = false; updateBusy(); }
+});
 $('#ocr-copy').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText($('#ocr-text').value); report('Current text copied to your clipboard.'); }
   catch { $('#ocr-text').focus(); $('#ocr-text').select(); report('Select the text and press Ctrl+C or use your device’s Copy command.'); }
