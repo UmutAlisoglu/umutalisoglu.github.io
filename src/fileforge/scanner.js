@@ -1,4 +1,4 @@
-import { formatBytes, resultName } from './shared.js';
+import { formatBytes, openPhoto, resultName } from './shared.js';
 import { scaledSize } from './advanced-shared.js';
 import { validateQuad, quadHomography } from './scanner-math.js';
 import { drawAngledSample, SAMPLE_NAME, SAMPLE_QUAD, SAMPLE_SIZE } from './scanner-sample.js';
@@ -77,11 +77,11 @@ async function selectFiles(files, samplePoints = null) {
   const file = files[0], extension = file.name.split('.').pop().toLowerCase();
   if (!file.size || file.size > 20_000_000 || !['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp'].includes(extension)) { report(!file.size ? 'This photo is empty.' : file.size > 20_000_000 ? 'Choose a photo under 20 MB.' : 'Choose a JPG, PNG, WebP, GIF or BMP photo.', true); return; }
   loading = true; updateBusy(); const current = ++revision;
-  let nextBitmap, preview;
+  let nextBitmap, preview, reduced = false;
   try {
     report('Opening the photo on your device…');
-    try { nextBitmap = await createImageBitmap(file); } catch { throw new Error('This image could not be read. Choose a valid image file.'); }
-    if (nextBitmap.width * nextBitmap.height > 12_000_000 || nextBitmap.width < 2 || nextBitmap.height < 2) throw new Error('Choose a photo between 2 pixels and 12 megapixels. Resize larger photos in Image studio first.');
+    ({ bitmap: nextBitmap, reduced } = await openPhoto(file));
+    if (nextBitmap.width < 2 || nextBitmap.height < 2) throw new Error('Choose a photo at least 2 pixels wide and high.');
     const size = scaledSize(nextBitmap.width, nextBitmap.height, 1200), canvas = document.createElement('canvas'); canvas.width = size.width; canvas.height = size.height;
     try { const context = canvas.getContext('2d'); context.fillStyle = '#fff'; context.fillRect(0, 0, size.width, size.height); context.drawImage(nextBitmap, 0, 0, size.width, size.height); preview = await encode(canvas); }
     finally { canvas.width = canvas.height = 1; }
@@ -91,7 +91,7 @@ async function selectFiles(files, samplePoints = null) {
     if (!samplePoints && file.name === SAMPLE_NAME && bitmap.width === SAMPLE_SIZE.width && bitmap.height === SAMPLE_SIZE.height) samplePoints = SAMPLE_QUAD;
     points = samplePoints ? validateQuad(samplePoints, bitmap.width, bitmap.height) : fullImage();
     sourceURL = URL.createObjectURL(preview); $('#scanner-source').src = sourceURL; $('#scanner-editor').hidden = false;
-    $('#scanner-filename').textContent = `${file.name} · ${formatBytes(file.size)} · ${bitmap.width} × ${bitmap.height}px${samplePoints ? ' · generated sample' : ''}`;
+    $('#scanner-filename').textContent = `${file.name} · ${formatBytes(file.size)} · ${bitmap.width} × ${bitmap.height}px${reduced ? ' (reduced to 12 MP)' : ''}${samplePoints ? ' · generated sample' : ''}`;
     $('#scanner-clear').hidden = false;
     for (let index = 0; index < 4; index++) { $(`#scanner-x-${index}`).max = bitmap.width - 1; $(`#scanner-y-${index}`).max = bitmap.height - 1; }
     paintCorners(); publishToolSelection([file]);

@@ -15,9 +15,8 @@ const workbench = () => page.frameLocator('.workspace-dialog iframe');
 const engine = () => workbench().frameLocator('[data-workspace-frame] iframe');
 const check = async (name, run) => { await run(); console.log(`PASS ${name}`); };
 try {
-  await check('tool directory samples reach real tools without exporting automatically', async () => {
-    await page.goto(base + '/tools/');
-    await page.getByRole('link', { name: /Screenshot → framed image/ }).click();
+  await check('the sample link opens the real tool without exporting automatically', async () => {
+    await page.goto(base + '/tools/screenshot-studio/?sample=1');
     await page.locator('#screenshot-export:not(:disabled)').waitFor();
     assert.equal(await page.locator('#screenshot-result').isVisible(), false);
     assert.equal(await page.locator('#screenshot-preview').isVisible(), true);

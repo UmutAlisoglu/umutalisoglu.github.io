@@ -27,8 +27,12 @@ export async function compressVideo(file, options, report, signal) {
     try { duration = Number(new TextDecoder().decode(await engine.readFile('duration.txt'))); }
     catch { throw new Error('This video could not be read. Try another file or the desktop app.'); }
     const target = Number(options.target) * 1_000_000;
-    const budget = videoBudget(target, duration, !options.removeAudio);
-    let bitrate = budget.video;
+    // A video already below the target must not come out larger than it went in.
+    let goal = Math.min(target, file.size), budget;
+    try { budget = videoBudget(goal, duration, !options.removeAudio); }
+    catch (error) { if (goal === target) throw error; goal = target; budget = videoBudget(goal, duration, !options.removeAudio); }
+    let bitrate = budget.video, best = null;
+    const finished = bytes => ({ bytes, name: resultName(file.name, 'mp4'), type: 'video/mp4', detail: bytes.byteLength > file.size ? 'Full duration retained. Your video was already well compressed, so this copy isn’t smaller.' : 'Full duration retained. Output size checked against your target.' });
     const height = Number(options.height);
     const filter = height ? `scale=-2:trunc(min(${height}\\,ih)/2)*2` : 'scale=trunc(iw/2)*2:trunc(ih/2)*2';
     for (attempt = 0; attempt < 3; attempt++) {
@@ -45,10 +49,12 @@ export async function compressVideo(file, options, report, signal) {
       signal.throwIfAborted();
       if (second !== 0) throw new Error('The browser could not finish this video. Try the desktop app.');
       const output = await engine.readFile('output.mp4');
-      if (output.byteLength <= target) return { bytes: output, name: resultName(file.name, 'mp4'), type: 'video/mp4', detail: 'Full duration retained. Output size checked against your target.' };
-      bitrate = Math.floor(bitrate * target / output.byteLength * 0.9);
+      if (output.byteLength <= goal) return finished(output);
+      if (output.byteLength <= target && (!best || output.byteLength < best.byteLength)) best = output;
+      bitrate = Math.floor(bitrate * goal / output.byteLength * 0.9);
       if (bitrate < 24_000) break;
     }
+    if (best) return finished(best);
     throw new Error('That size target could not be met. Choose a larger size or remove audio.');
   } catch (error) {
     if (signal.aborted) throw new DOMException('Conversion cancelled.', 'AbortError');

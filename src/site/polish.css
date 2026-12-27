@@ -42,3 +42,8 @@ body[data-fileforge-tool] .dedicated-tool .desktop-tip p { margin: 0; flex: 1 1 
 .document-settings label { flex-wrap: wrap; max-width: 100%; }
 .document-settings input:not([type=checkbox]):not([type=radio]):not([type=number]) { font: inherit; font-size: 14px; color: var(--ink); min-width: 0; flex: 1 1 180px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 5px; background: white; }
 .document-settings small { color: var(--muted); }
+
+/* iPhones zoom the whole page when a field with text under 16px gets focus. */
+@media (pointer:coarse) {
+  :is(input:not([type=range],[type=checkbox],[type=radio],[type=color],[type=file]),select,textarea) { font-size:16px!important; }
+}

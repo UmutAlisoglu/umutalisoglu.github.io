@@ -1,7 +1,9 @@
+import { WORKING_PIXELS } from './shared.js';
+
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 export function validateQuad(points, width, height) {
-  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 2 || height < 2 || width * height > 12_000_000) throw new Error('Choose an image between 2 pixels and 12 megapixels.');
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 2 || height < 2 || width * height > WORKING_PIXELS) throw new Error('Choose an image between 2 pixels and 12 megapixels.');
   if (!Array.isArray(points) || points.length !== 4) throw new Error('Choose all four document corners.');
   const quad = points.map(point => ({ x: Number(point.x), y: Number(point.y) }));
   if (quad.some(point => !Number.isFinite(point.x) || !Number.isFinite(point.y) || point.x < 0 || point.y < 0 || point.x > width - 1 || point.y > height - 1)) throw new Error(`Keep the corners inside the ${width} × ${height} image.`);
