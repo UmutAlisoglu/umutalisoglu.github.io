@@ -125,9 +125,12 @@ async function refresh({ check = false } = {}) {
   if (status?.pack?.complete) {
     const stale = catalog && status.pack.version !== catalog.version;
     $('[data-offline-badge]').textContent = stale ? 'Update available' : 'Offline ready';
-    report(stale ? `Your saved tools are version ${status.pack.version.slice(0, 8)}. Download the update below, then close tool tabs to use it.` : `Verified offline tools · ${bytes(status.pack.bytes)} · version ${status.pack.version.slice(0, 8)}. New tool tabs use this pack.`);
+    report(stale ? `Your saved tools are version ${status.pack.version.slice(0, 8)}. Download the update below, then close tool tabs to use it.` : `Verified offline tools · ${bytes(status.pack.bytes)} · version ${status.pack.version.slice(0, 8)}. ${check && navigator.onLine ? 'You have the latest version.' : 'New tool tabs use this pack.'}`);
   } else if (status?.pack) { $('[data-offline-badge]').textContent = 'Pack incomplete'; report('Some offline resources were cleared. Connect and save the pack again before relying on offline use.', true); }
-  else $('[data-offline-badge]').textContent = 'Optional';
+  else {
+    $('[data-offline-badge]').textContent = 'Optional';
+    if (check && catalog) report('Nothing is saved on this device yet, so there is nothing to update. Choose your tools below to use them offline.');
+  }
   await storage(); installState(); total();
 }
 function busyState(value) {
