@@ -25,26 +25,45 @@
       <div class="choose">
         <h1 id="home-title">Hi, I'm Umut. I build software, tools and the occasional circuit board.</h1>
         <ul class="menu">
-        <li><a class="row on" href="/projects/skate-scape/" data-panel="skate-scape" data-tone="game" aria-describedby="about-skate-scape">Skate Scape</a></li>
+        <li><a class="row-about on" href="/about/" data-panel="umut" data-tone="umut" aria-describedby="about-umut">About me</a></li>
+        <li><a class="row" href="/projects/pcb-art-studio/" data-panel="pcb-art-studio" data-tone="boards" aria-describedby="about-pcb-art-studio">PCB Art Studio</a></li>
         <li><a class="row" href="/projects/fileforge/" data-panel="fileforge" data-tone="files" aria-describedby="about-fileforge">FileForge</a></li>
         <li><a class="row" href="/projects/repodock/" data-panel="repodock" data-tone="repodock" aria-describedby="about-repodock">Repodock</a></li>
-        <li><a class="row" href="/projects/pcb-art-studio/" data-panel="pcb-art-studio" data-tone="boards" aria-describedby="about-pcb-art-studio">PCB Art Studio</a></li>
-        <li><a class="row-about" href="/about/" data-panel="umut" data-tone="umut" aria-describedby="about-umut">About me</a></li>
+        <li><a class="row" href="/games/" data-panel="games" data-tone="game" aria-describedby="about-games">Games</a></li>
         </ul>
-        <p class="keys" hidden><span><kbd>↑</kbd><kbd>↓</kbd>Choose</span><span><kbd>←</kbd><kbd>→</kbd>Pictures</span><span><kbd>Enter</kbd>Open</span></p>
+        <p class="keys" hidden><span><kbd>↑</kbd><kbd>↓</kbd>Choose</span><span><kbd>Enter</kbd>Open</span><span class="keys-pictures"><kbd>←</kbd><kbd>→</kbd>Pictures</span></p>
       </div>
-      <article class="panel on" id="skate-scape" aria-label="Skate Scape">
-        <div class="view">
-          <div class="shots">
-            <img class="on" src="/assets/screenshots/skate-scape.webp" width="1440" height="900" alt="A skateboarder rides along a gravel path in the castle courtyard" data-caption="Rolling through Lumbridge" fetchpriority="high" decoding="async">
-            <img src="/assets/screenshots/skate-scape-session.webp" width="1440" height="900" alt="A skateboarder in mid-trick on the edge of the castle fountain" data-caption="Riding the fountain wall" loading="lazy" decoding="async">
+      <article class="panel on" id="umut" aria-label="About me">
+        <div class="view bench">
+          <img src="/assets/umut.webp" width="320" height="320" alt="Portrait of Umut Alisoglu" fetchpriority="high" decoding="async">
+          <div>
+            <h2>On my bench</h2>
+            <ul>
+              <li><b>In progress</b>A PCB AIO Tool that takes up most of my build time</li>
+              <li><b>Up next</b>Ordering the first real boards from PCB Art Studio</li>
+              <li><b>Finished</b>A business card you can tap with your phone</li>
+            </ul>
           </div>
-          <div class="pager"><p>Rolling through Lumbridge</p><button type="button" data-turn="-1" aria-label="Previous picture" hidden></button><button type="button" data-turn="1" aria-label="Next picture" hidden></button></div>
         </div>
         <div class="info">
-          <p id="about-skate-scape">An unofficial 3D skateboarding sandbox set in Gielinor. The one I made just for fun: ollie, flip, grind and chain combos through Lumbridge.</p>
-          <dl><div><dt>Runs in</dt><dd>Chrome, Edge, Firefox, Safari</dd></div><div><dt>Controls</dt><dd>Touch, keyboard or gamepad</dd></div><div><dt>First visit</dt><dd>25 MB on phones, 95 MB on computers</dd></div></dl>
-          <a class="go" href="/projects/skate-scape/">About Skate Scape</a>
+          <p id="about-umut">It started with games. First modding them, then taking apart whatever gadget was lying around to see how it works.</p>
+          <dl><div><dt>By day</dt><dd>Technical sales, PCB industry</dd></div><div><dt>Based in</dt><dd>Germany</dd></div><div><dt>Builds</dt><dd>Whenever an idea hits</dd></div></dl>
+          <a class="go" href="/about/">More about me</a>
+        </div>
+      </article>
+      <article class="panel" id="pcb-art-studio" aria-label="PCB Art Studio">
+        <div class="view">
+          <div class="shots">
+            <img class="on" src="/assets/screenshots/pcb-art-studio-editor.webp" width="1280" height="853" alt="The board editor with size options and a live preview" data-caption="Designing a board" loading="lazy" decoding="async">
+            <img src="/assets/screenshots/pcb-art-studio.webp" width="1920" height="1242" alt="A blue circuit board designed as a business card" data-caption="Preview of a finished card" loading="lazy" decoding="async">
+            <img src="/assets/screenshots/nfc-card.webp" width="1280" height="828" alt="A blue circuit board with a spiral antenna around a chip" data-caption="Business card with an NFC antenna" loading="lazy" decoding="async">
+          </div>
+          <div class="pager"><p>Designing a board</p><button type="button" data-turn="-1" aria-label="Previous picture" hidden></button><button type="button" data-turn="1" aria-label="Next picture" hidden></button></div>
+        </div>
+        <div class="info">
+          <p id="about-pcb-art-studio">Turns a picture or a sketch into a circuit board you can order. You draw on both sides in the browser and download the files for the factory.</p>
+          <dl><div><dt>Exports</dt><dd>Gerber files, RS-274X</dd></div><div><dt>Board size</dt><dd>5 to 300 mm</dd></div><div><dt>Order from</dt><dd>JLCPCB, PCBWay, Aisler</dd></div></dl>
+          <a class="go" href="/projects/pcb-art-studio/">Open PCB Art Studio</a>
         </div>
       </article>
       <article class="panel" id="fileforge" aria-label="FileForge">
@@ -74,37 +93,12 @@
           <a class="go" href="/projects/repodock/">About Repodock</a>
         </div>
       </article>
-      <article class="panel" id="pcb-art-studio" aria-label="PCB Art Studio">
-        <div class="view">
-          <div class="shots">
-            <img class="on" src="/assets/screenshots/pcb-art-studio-editor.webp" width="1280" height="853" alt="The board editor with size options and a live preview" data-caption="Designing a board" loading="lazy" decoding="async">
-            <img src="/assets/screenshots/pcb-art-studio.webp" width="1920" height="1242" alt="A blue circuit board designed as a business card" data-caption="Preview of a finished card" loading="lazy" decoding="async">
-            <img src="/assets/screenshots/nfc-card.webp" width="1280" height="828" alt="A blue circuit board with a spiral antenna around a chip" data-caption="Business card with an NFC antenna" loading="lazy" decoding="async">
-          </div>
-          <div class="pager"><p>Designing a board</p><button type="button" data-turn="-1" aria-label="Previous picture" hidden></button><button type="button" data-turn="1" aria-label="Next picture" hidden></button></div>
-        </div>
+      <article class="panel" id="games" aria-label="Games">
+        <div class="view"><game-shots></game-shots></div>
         <div class="info">
-          <p id="about-pcb-art-studio">Turns a picture or a sketch into a circuit board you can order. You draw on both sides in the browser and download the files for the factory.</p>
-          <dl><div><dt>Exports</dt><dd>Gerber files, RS-274X</dd></div><div><dt>Board size</dt><dd>5 to 300 mm</dd></div><div><dt>Order from</dt><dd>JLCPCB, PCBWay, Aisler</dd></div></dl>
-          <a class="go" href="/projects/pcb-art-studio/">Open PCB Art Studio</a>
-        </div>
-      </article>
-      <article class="panel" id="umut" aria-label="About me">
-        <div class="view bench">
-          <img src="/assets/umut.webp" width="320" height="320" alt="Portrait of Umut Alisoglu" loading="lazy" decoding="async">
-          <div>
-            <h2>On my bench</h2>
-            <ul>
-              <li><b>In progress</b>A PCB AIO Tool that takes up most of my build time</li>
-              <li><b>Up next</b>Ordering the first real boards from PCB Art Studio</li>
-              <li><b>Finished</b>A business card you can tap with your phone</li>
-            </ul>
-          </div>
-        </div>
-        <div class="info">
-          <p id="about-umut">It started with games. First modding them, then taking apart whatever gadget was lying around to see how it works.</p>
-          <dl><div><dt>By day</dt><dd>Technical sales, PCB industry</dd></div><div><dt>Based in</dt><dd>Germany</dd></div><div><dt>Builds</dt><dd>Whenever an idea hits</dd></div></dl>
-          <a class="go" href="/about/">More about me</a>
+          <p id="about-games">The ones I make just for fun. They all run right in your browser, on a computer or a phone.</p>
+          <dl><div><dt>Ready to play</dt><dd><game-names></game-names></dd></div><div><dt>Install</dt><dd>Nothing</dd></div><div><dt>Price</dt><dd>Free</dd></div></dl>
+          <a class="go" href="/games/">Open Games</a>
         </div>
       </article>
     </section>

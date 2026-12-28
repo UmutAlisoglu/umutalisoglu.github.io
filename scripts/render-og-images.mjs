@@ -123,7 +123,7 @@ h1 em,.long h1 em{font:400 32px/1.3 Saira,sans-serif;letter-spacing:0;color:var(
 `;
 
 // Same colours as body[data-tone] in src/site/menu.css.
-const colours = { game: ['#1b2927', '#e3cf96'], files: ['#1c2f50', '#a9c5f3'], repodock: ['#173c37', '#98d5be'], boards: ['#45302a', '#ecbd97'], umut: ['#2f3145', '#cdcdf0'] };
+const colours = { game: ['#1b2927', '#e3cf96'], files: ['#1c2f50', '#a9c5f3'], repodock: ['#173c37', '#98d5be'], boards: ['#0f3b4c', '#f2b98c'], umut: ['#2f3145', '#cdcdf0'] };
 const pageColours = path => colours[tone(path)];
 const font = async (family, weight, file) => `@font-face{font-family:'${family}';font-weight:${weight};src:url(data:font/woff2;base64,${(await readFile(`src/site/fonts/${file}`)).toString('base64')})}`;
 const fonts = (await Promise.all([['Saira', 400, 'saira-latin-400-normal.woff2'], ['Saira', 600, 'saira-latin-600-normal.woff2'], ['Saira Extra Condensed', 700, 'saira-extra-condensed-latin-700-normal.woff2']].map(args => font(...args)))).join('');

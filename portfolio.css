@@ -52,13 +52,13 @@
 .go { padding: 12px 20px; border-radius: 6px; background: var(--mark); font-weight: 600; font-size: 16px; color: #10191d; text-decoration: none; white-space: nowrap; }
 .go:hover { background: #fff; }
 
-/* Skate Scape is a place, so it gets the whole screen. */
+/* Games are places, so their pictures get the whole screen. */
 @media (min-width: 861px) {
-  #skate-scape .view { position: relative; z-index: 1; justify-content: flex-end; padding-bottom: 20px; }
-  #skate-scape .shots { position: absolute; inset: 0 0 0 auto; width: 100vw; }
-  #skate-scape .shots::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(from var(--tone) r g b / .96), rgb(from var(--tone) r g b / .8) 28%, transparent 62%); }
-  #skate-scape .shots img { position: absolute; inset: 0; height: 100%; aspect-ratio: auto; border-radius: 0; object-position: 50% 45%; }
-  #skate-scape .pager { position: relative; align-self: flex-end; padding: 6px 6px 6px 16px; border-radius: 8px; background: rgba(6, 12, 16, .72); color: #fff; }
+  #games .view { position: relative; z-index: 1; justify-content: flex-end; padding-bottom: 20px; }
+  #games .shots { position: absolute; inset: 0 0 0 auto; width: 100vw; }
+  #games .shots::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(from var(--tone) r g b / .96), rgb(from var(--tone) r g b / .8) 28%, transparent 62%); }
+  #games .shots img { position: absolute; inset: 0; height: 100%; aspect-ratio: auto; border-radius: 0; object-position: 50% 45%; }
+  #games .pager { position: relative; align-self: flex-end; padding: 6px 6px 6px 16px; border-radius: 8px; background: rgba(6, 12, 16, .72); color: #fff; }
 }
 
 .bench { display: grid; grid-template-columns: minmax(140px, 260px) minmax(0, 1fr); align-content: center; align-items: center; gap: clamp(24px, 3vw, 52px); }

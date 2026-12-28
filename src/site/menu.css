@@ -35,7 +35,7 @@ html body.menu-look {
 html body.menu-look[data-tone="game"] { --tone: #1b2927; --mark: #e3cf96; }
 html body.menu-look[data-tone="files"] { --tone: #1c2f50; --mark: #a9c5f3; }
 html body.menu-look[data-tone="repodock"] { --tone: #173c37; --mark: #98d5be; }
-html body.menu-look[data-tone="boards"] { --tone: #45302a; --mark: #ecbd97; }
+html body.menu-look[data-tone="boards"] { --tone: #0f3b4c; --mark: #f2b98c; }
 
 /* Working areas: the light app they have always been, with their own font and colours. */
 .menu-look.embedded-tool,
@@ -123,7 +123,7 @@ html body.menu-look a .nfc-promo-icon.nfc-promo-icon, html body.menu-look .skip-
 html body.menu-look .download-monogram { color: #10191d; }
 
 /* On the projects page every project already wears its own colour. */
-html body.menu-look .premium-pcb { --tone: #45302a; --mark: #ecbd97; }
+html body.menu-look .premium-pcb { --tone: #0f3b4c; --mark: #f2b98c; }
 html body.menu-look .premium-forge { --tone: #1c2f50; --mark: #a9c5f3; }
 html body.menu-look .premium-repodock { --tone: #173c37; --mark: #98d5be; }
 html body.menu-look .premium-project.premium-project.premium-project { --accent: var(--mark); --accent-ink: var(--mark); --copper: var(--mark); background: var(--tone) !important; }
@@ -134,7 +134,7 @@ html body.menu-look .premium-hero-copy { max-width: 38em; }
 
 /* The menu again at the end of each project page. */
 .project-menu { display: flex !important; flex-wrap: wrap; justify-content: flex-start; gap: 4px clamp(24px, 3.4vw, 56px); margin-top: clamp(64px, 10vh, 112px); }
-.project-menu a { position: relative; font: 700 clamp(34px, 4vw, 60px)/1.05 'Saira Extra Condensed', Impact, sans-serif; color: rgba(255, 255, 255, .56); text-decoration: none; transition: color .25s; }
+.project-menu a { display: block !important; position: relative; font: 700 clamp(34px, 4vw, 60px)/1.05 'Saira Extra Condensed', Impact, sans-serif; color: rgba(255, 255, 255, .56); text-decoration: none; transition: color .25s; }
 .project-menu a:hover { color: #fff; }
 .project-menu a[aria-current] { padding-left: .34em; color: #fff; }
 .project-menu a[aria-current]::before { content: ''; position: absolute; left: 0; top: .2em; bottom: .16em; width: .1em; background: var(--mark); }
@@ -143,3 +143,19 @@ html body.menu-look .premium-hero-copy { max-width: 38em; }
 html body.menu-look .workspace-progress li > span { background: transparent; border: 1px solid var(--line-strong); color: var(--ink); }
 html body.menu-look .workspace-progress li[aria-current="step"] > span { background: var(--mark); border-color: var(--mark); color: #10191d; }
 html body.menu-look .feedback-panel pre { background: rgba(6, 12, 16, .4) !important; color: var(--ink) !important; }
+
+/* Games page: one row per game, listed in games.js. */
+.game-list { display: grid; gap: clamp(48px, 7vw, 96px); margin: 0; padding: 0; list-style: none; }
+.game { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: center; gap: clamp(24px, 4vw, 64px); }
+.game-shot { display: block; overflow: hidden; border-radius: 6px; }
+.game-shot img { display: block; width: 100%; height: auto; transition: scale .5s cubic-bezier(.2, .8, .2, 1); }
+.game-shot:hover img { scale: 1.025; }
+html body.menu-look .game h2 { margin: 0; font: 700 clamp(40px, 4.4vw, 68px)/1 'Saira Extra Condensed', Impact, sans-serif !important; color: #fff; }
+.game p { margin: 14px 0 0; font-size: 17px; line-height: 1.6; color: var(--ink); }
+.game .game-kind { margin-top: 6px; font-size: 15px; color: var(--mark); }
+.game dl { display: grid; margin: 22px 0 26px; font-size: 15px; line-height: 1.4; }
+.game dl div { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
+.game dt { color: var(--secondary); }
+.game dd { margin: 0; color: var(--ink); }
+@media (max-width: 860px) { .game { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .game-shot img { transition: none; } }

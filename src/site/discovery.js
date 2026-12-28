@@ -42,11 +42,11 @@ export function discoveryTags(path, metadata = {}) {
     webpage.mainEntity = { '@id': appID }; webpage.about = { '@id': appID };
     graph.push({ '@type': 'BreadcrumbList', itemListElement: [['Home', 'https://alisoglu.com/'], ['Projects', 'https://alisoglu.com/projects/'], ['PCB Art Studio', 'https://alisoglu.com/projects/pcb-art-studio/'], ['NFC Card Builder', url]].map(([name, item], index) => ({ '@type': 'ListItem', position: index + 1, name, item })) });
   }
-  if (path === '/projects/') graph.push({ '@type': 'ItemList', name: 'Projects by Umut Alisoglu', itemListElement: [['FileForge', '/projects/fileforge/'], ['Repodock', '/projects/repodock/'], ['PCB Art Studio', '/projects/pcb-art-studio/'], ['Skate Scape', '/projects/skate-scape/']].map(([name, href], index) => ({ '@type': 'ListItem', position: index + 1, name, url: `https://alisoglu.com${href}` })) });
+  if (path === '/projects/') graph.push({ '@type': 'ItemList', name: 'Projects by Umut Alisoglu', itemListElement: [['PCB Art Studio', '/projects/pcb-art-studio/'], ['FileForge', '/projects/fileforge/'], ['Repodock', '/projects/repodock/'], ['Skate Scape', '/projects/skate-scape/']].map(([name, href], index) => ({ '@type': 'ListItem', position: index + 1, name, url: `https://alisoglu.com${href}` })) });
   // Breadcrumbs for every page below the home page that does not have a more specific trail yet.
   if (path !== '/' && !graph.some(item => item['@type'] === 'BreadcrumbList')) {
-    const sections = { '/projects/': 'Projects', '/tools/': 'Tools' };
-    const parent = Object.keys(sections).find(prefix => path !== prefix && path.startsWith(prefix));
+    const sections = { '/projects/': 'Projects', '/tools/': 'Tools', '/games/': 'Games' };
+    const parent = path === '/projects/skate-scape/' ? '/games/' : Object.keys(sections).find(prefix => path !== prefix && path.startsWith(prefix));
     const crumbs = [['Home', 'https://alisoglu.com/'], ...(parent ? [[sections[parent], `https://alisoglu.com${parent}`]] : []), [decode(metadata.title || '').split(/\s+\|\s+/)[0] || path, url]];
     graph.push({ '@type': 'BreadcrumbList', itemListElement: crumbs.map(([name, item], index) => ({ '@type': 'ListItem', position: index + 1, name, item })) });
   }
