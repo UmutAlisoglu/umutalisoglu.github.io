@@ -15,68 +15,57 @@
   <link rel="icon" href="/assets/monogram.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/hub.css">
   <link rel="stylesheet" href="/site.css">
+  <link rel="stylesheet" href="/about/about.css">
 </head>
 <body class="personal-about-page">
   <site-header></site-header>
-  <main id="main" class="wrap personal-main">
-    <section class="about-intro" aria-labelledby="about-title">
+  <main id="main" class="about">
+    <section class="about-hero" aria-labelledby="about-title">
       <div>
-        <h1 id="about-title">About me</h1>
-        <p class="premium-hero-copy">I'm Umut, and I work in technical sales in the PCB industry in Germany. Circuit boards are in almost everything around us, and there's always something left to learn about them. That's what keeps me interested, at work and outside of it.</p>
-        <p class="premium-hero-copy">It started with games. First modding them, then taking apart whatever gadget was lying around to see how it works. I still learn that way. When something annoys me twice, I try to write a small tool for it, and that's how FileForge, Repodock and PCB Art Studio came about. If they help someone else too, even better.</p>
-        <p class="premium-hero-copy">Right now most of my build time goes into a PCB AIO Tool. In between, I port old games so they run natively on Windows, and write launchers for IoT gadgets that would otherwise just collect dust.</p>
-        <p class="premium-hero-copy">I also like writing down my thoughts. The next Goethe? Probably not.</p>
+        <h1 id="about-title">I take things apart. Then I build my own.</h1>
+        <p>I'm Umut, based in Germany. It started with modding games, then taking apart whatever gadget was lying around to see how it works. I still learn that way, and if the result helps someone else too, even better.</p>
+        <p class="about-links"><a href="/projects/">All projects</a><a href="https://github.com/UmutAlisoglu">GitHub</a></p>
       </div>
-      <section class="about-profile-links" aria-label="Find me online">
-        <img class="about-photo" src="/assets/umut.webp" width="320" height="320" alt="Portrait of Umut Alisoglu" decoding="async">
-        <p>Umut Alisoglu<span>Technical sales in PCBs · builds things after hours</span></p>
-        <a href="https://github.com/UmutAlisoglu">GitHub <span>@UmutAlisoglu</span></a>
-        <a href="mailto:umut@alisoglu.com">Email <span>umut@alisoglu.com</span></a>
-        <a href="/projects/">Projects <span>Everything I've made</span></a>
-      </section>
+      <img src="/assets/umut.webp" width="320" height="320" alt="Portrait of Umut Alisoglu" fetchpriority="high" decoding="async">
     </section>
 
-    <section class="craft-section" aria-labelledby="craft-title">
-      <header>
-        <h2 id="craft-title">How I like to build</h2>
-      </header>
-      <div class="craft-list">
-        <div class="craft-row">
-          <h3>In the browser, on your device</h3>
-          <p>If a tool can run in the browser without uploading your files or asking for an account, that's how I build it. Heavy parts like video, OCR and background removal only load when you need them.</p>
-          <p class="craft-specs">JavaScript · Vite · Web Workers · WASM · WebGL</p>
-        </div>
-        <div class="craft-row">
-          <h3>Small Windows apps</h3>
-          <p>When the browser isn't enough, for big files or running local processes, I write small Windows apps with a web interface. Download, unzip, run.</p>
-          <p class="craft-specs">Python · Node.js · Edge WebView2 · Windows x64</p>
-        </div>
-        <div class="craft-row">
-          <h3>Boards you can order</h3>
-          <p>PCB Art Studio writes real Gerber and drill files, checks that every line is wide enough to manufacture, and can prepare assembly files for JLCPCB. All of it in plain JavaScript.</p>
-          <p class="craft-specs">RS-274X Gerber · DRC · BOM / CPL · Web NFC</p>
-        </div>
+    <section class="about-why" aria-labelledby="why-title">
+      <div class="about-why-text">
+        <h2 id="why-title">Why I build</h2>
+        <p>You find a tool, do all the work, and then it puts a watermark on it. That kind of thing bugs me. So I build my own, the way I'd want to use them.</p>
       </div>
+      <ul class="fixes">
+        <li class="fix-files"><p class="annoyed"><s>Converter sites full of ads</s></p><p><a href="/projects/fileforge/">FileForge</a> does the same jobs, and your files stay on your device.</p></li>
+        <li class="fix-repodock"><p class="annoyed"><s>Too many open terminals</s></p><p><a href="/projects/repodock/">Repodock</a> starts my projects and shows them all in one window.</p></li>
+        <li class="fix-game"><p class="annoyed"><s>Old games not on Windows</s></p><p>I port them, so they run natively.</p></li>
+        <li class="fix-boards"><p class="annoyed"><s>IoT gadgets collecting dust</s></p><p>I write launchers for them, so they don't have to.</p></li>
+      </ul>
     </section>
 
-    <section class="personal-current" aria-labelledby="currently-title">
-      <div>
-        <h2 id="currently-title">On the bench</h2>
-        <p>Updated <time datetime="2026-12-03">3 December 2026</time></p>
-      </div>
-      <div class="current-list">
-        <p class="current-project"><span class="current-marker" aria-hidden="true"></span><span>Building a <strong>PCB AIO Tool</strong><small>In progress</small></span></p>
-        <p class="current-project"><span class="current-marker" aria-hidden="true"></span><span>Ordering the first real <strong>ENIG and NFC test boards</strong> from <a class="text-link" href="/projects/pcb-art-studio/">PCB Art Studio</a><small>Up next</small></span></p>
-        <p class="current-project"><span class="current-marker" aria-hidden="true"></span><span>Shipped the <a class="text-link" href="/projects/pcb-art-studio/nfc-card/">NFC Card Builder</a> with a 6-turn antenna and Web NFC writing<small>Live</small></span></p>
+    <section class="about-bench" aria-labelledby="bench-title">
+      <h2 id="bench-title">On my bench</h2>
+      <div class="bench-grid">
+        <a href="/stoop/">
+          <img src="/assets/screenshots/stoop.webp" width="1440" height="810" alt="A peregrine falcon stands on a roof ledge between office towers in low sunlight" loading="lazy" decoding="async">
+          <span><b>In development</b><strong>Stoop</strong>A falcon game over Manhattan. You can already fly it on a computer.</span>
+        </a>
+        <a href="/projects/skate-scape/">
+          <img src="/assets/screenshots/skate-scape-session.webp" width="1440" height="900" alt="A skateboarder in mid-trick on the edge of the castle fountain" loading="lazy" decoding="async">
+          <span><b>Ready to play</b><strong>Skate Scape</strong>Skateboarding through Lumbridge, on your phone too.</span>
+        </a>
+        <div>
+          <p><b>Takes most of my time</b><strong>PCB AIO Tool</strong>The big one. Still in progress.</p>
+          <p><b>How I like to build</b><strong>In your browser, if it can be</strong>No uploads, no account. If that isn't enough, I write a small Windows app.</p>
+        </div>
       </div>
     </section>
 
-    <section class="personal-contact" id="contact" aria-labelledby="hello-title">
+    <section class="about-end" id="contact" aria-labelledby="hello-title">
+      <p class="goethe">I also like writing down my thoughts. The next Goethe? Probably not.</p>
       <div>
         <h2 id="hello-title">Say hello</h2>
-        <p>Questions, ideas or bug reports are all welcome. The code is on <a class="text-link" href="https://github.com/UmutAlisoglu">GitHub</a>, or just send me an email.</p>
+        <a class="about-mail" href="mailto:umut@alisoglu.com">umut@alisoglu.com</a>
       </div>
-      <a class="hello-link" href="mailto:umut@alisoglu.com">umut@alisoglu.com</a>
     </section>
   </main>
   <site-footer></site-footer>
