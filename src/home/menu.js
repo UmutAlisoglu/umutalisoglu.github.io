@@ -16,7 +16,13 @@ function choose(index) {
   }
   current = index;
   document.body.dataset.tone = names[index].dataset.tone;
+  hintPictures();
   try { sessionStorage.setItem(memory, names[index].dataset.panel); } catch { /* Private windows may refuse storage. */ }
+}
+
+// The ← → hint only shows where there is more than one picture to turn.
+function hintPictures() {
+  stage.querySelector('.keys-pictures').style.visibility = panels[current].querySelectorAll('.shots img').length > 1 ? '' : 'hidden';
 }
 
 function turn(by) {
@@ -71,4 +77,5 @@ addEventListener('keydown', event => {
 });
 
 stage.querySelectorAll('[data-turn], .keys').forEach(part => { part.hidden = false; });
+hintPictures();
 try { choose(names.findIndex(name => name.dataset.panel === sessionStorage.getItem(memory))); } catch { /* Start with the first project. */ }

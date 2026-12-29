@@ -29,11 +29,11 @@ const definitions = [
 const descriptors = [];
 for (const path of files.sort()) {
   const rel = relative(root, path).replaceAll('\\', '/');
-  if (/^(?:skate-scape|showcase)\//.test(rel) || /^(?:sw\.js|offline-manifest\.json)$/.test(rel)) continue;
+  if (/^(?:skate-scape|stoop|showcase)\//.test(rel) || /^(?:sw\.js|offline-manifest\.json)$/.test(rel)) continue;
   // Personal-site screenshots are not required by the offline file tools.
   // Link preview cards are for social sites and search engines only.
   if (/^assets\/og\//.test(rel)) continue;
-  if (/^assets\/screenshots\//.test(rel) || /^tools\/_assets\/(?:fileforge|skate-scape(?:-session)?)-[^/]+\.jpg$/.test(rel)) continue;
+  if (/^assets\/screenshots\//.test(rel) || /^tools\/_assets\/(?:fileforge|skate-scape(?:-session)?)-[^/]+\.jpg$/.test(rel) || /^tools\/_assets\/stoop(?:-dive)?-[^/]+\.webp$/.test(rel)) continue;
   // Product-page recordings and posters are not required to process files offline.
   if (/^assets\/demos\/(?:fileforge-attachment\.webm|attachment-poster\.png)$/.test(rel) || /^tools\/_assets\/(?:fileforge-attachment|attachment-poster)-/.test(rel)) continue;
   // Homepage is outside the offline app's scope. Its hashed sample is a

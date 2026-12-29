@@ -17,7 +17,7 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   for (const width of [1440, 1024, 768, 680, 390, 320]) {
     await page.setViewportSize({ width, height: 1000 });
-    for (const path of ['/', '/about/', '/projects/', '/projects/fileforge/', '/projects/repodock/', '/tools/', '/tools/workspace/', '/contact/']) {
+    for (const path of ['/', '/about/', '/projects/', '/projects/fileforge/', '/projects/repodock/', '/games/', '/projects/skate-scape/', '/tools/', '/tools/workspace/', '/contact/']) {
       await page.goto(base + path);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${path} at ${width}px`);
       assert.equal(await page.locator('h1').count(), 1);
@@ -53,14 +53,15 @@ try {
   await page.goto(base);
   await page.locator('#work').scrollIntoViewIfNeeded();
   assert.equal(await page.locator('#work .row').count(), 4);
+  assert.deepEqual(await page.locator('#work .menu a').allTextContents(), ['About me', 'PCB Art Studio', 'FileForge', 'Repodock', 'Games']);
   // Home menu: down chooses the next project, right turns its picture, and the choice survives a reload.
   await page.keyboard.press('ArrowDown');
-  await page.locator('#fileforge .info').waitFor({ state: 'visible' });
-  await page.locator('#skate-scape .info').waitFor({ state: 'hidden' });
+  await page.locator('#pcb-art-studio .info').waitFor({ state: 'visible' });
+  await page.locator('#umut .info').waitFor({ state: 'hidden' });
   await page.keyboard.press('ArrowRight');
-  assert.equal(await page.locator('#fileforge .pager p').textContent(), 'Editing a PDF');
+  assert.equal(await page.locator('#pcb-art-studio .pager p').textContent(), 'Preview of a finished card');
   await page.reload();
-  assert.equal(await page.locator('#work .menu a.on').textContent(), 'FileForge');
+  assert.equal(await page.locator('#work .menu a.on').textContent(), 'PCB Art Studio');
   assert.equal(await page.locator('.site-header-band').evaluate(node => getComputedStyle(node).position), 'sticky');
   console.log('PASS navigation, viewport changes, project index and sticky header.');
 

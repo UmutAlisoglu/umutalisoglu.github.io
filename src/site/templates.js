@@ -3,6 +3,7 @@ import { discoveryTags } from './discovery.js';
 import { socialCard, OG_WIDTH, OG_HEIGHT } from './social-cards.js';
 import { renderConversionPicker } from './conversion-options.js';
 import { renderQuickJobs } from './quick-jobs.js';
+import { renderGameList, renderGameNames, renderGameShots } from './games.js';
 import { renderEditionChoice, renderProductDemo } from './product-content.js';
 const reviewStyles = '<link rel="stylesheet" href="/src/site/product-review.css">';
 
@@ -23,9 +24,9 @@ const speculationRules = `<script type="speculationrules">${JSON.stringify({ pre
 
 // Every page takes the colour its project has in the main menu on the home page.
 // The values live in menu.css; here they only colour the browser bar on phones.
-const tones = { game: '#1b2927', files: '#1c2f50', repodock: '#173c37', boards: '#45302a', umut: '#2f3145' };
+const tones = { game: '#1b2927', files: '#1c2f50', repodock: '#173c37', boards: '#0f3b4c', umut: '#2f3145' };
 export function tone(path) {
-  if (path === '/' || path === '/games/' || path === '/projects/skate-scape/') return 'game';
+  if (path === '/games/' || path === '/projects/skate-scape/') return 'game';
   if (path.startsWith('/tools/') || path === '/projects/fileforge/' || path === '/downloads/') return 'files';
   if (path === '/projects/repodock/') return 'repodock';
   if (path.startsWith('/projects/pcb-art-studio/')) return 'boards';
@@ -33,15 +34,18 @@ export function tone(path) {
 }
 // Project pages end with the menu itself, so the next project is one step away.
 function projectMenu(path) {
-  const projects = [['/projects/skate-scape/', 'Skate Scape'], ['/projects/fileforge/', 'FileForge'], ['/projects/repodock/', 'Repodock'], ['/projects/pcb-art-studio/', 'PCB Art Studio']];
-  if (!projects.some(([href]) => href === path)) return '';
-  return `<nav class="project-menu" aria-label="All projects">${projects.map(([href, name]) => `<a href="${href}"${href === path ? ' aria-current="page"' : ''}>${name}</a>`).join('')}</nav>`;
+  const projects = [['/projects/pcb-art-studio/', 'PCB Art Studio'], ['/projects/fileforge/', 'FileForge'], ['/projects/repodock/', 'Repodock'], ['/games/', 'Games']];
+  const inGames = path === '/projects/skate-scape/';
+  if (!inGames && path !== '/games/' && !projects.some(([href]) => href === path)) return '';
+  return `<nav class="project-menu" aria-label="All projects">${projects.map(([href, name]) => `<a href="${href}"${href === path ? ' aria-current="page"' : inGames && href === '/games/' ? ' aria-current="true"' : ''}>${name}</a>`).join('')}</nav>`;
 }
 
 function header(path) {
-  // The wordmark links home, so the bar only lists the three places people look for.
-  const navigation = [['/projects/', 'Projects'], ['/tools/', 'Tools'], ['/about/', 'About']];
-  const isCurrent = href => path.startsWith(href);
+  // The wordmark links home, so the bar only lists the places people look for.
+  const navigation = [['/projects/', 'Projects'], ['/games/', 'Games'], ['/tools/', 'Tools'], ['/about/', 'About']];
+  // Skate Scape keeps its address under /projects/, but it belongs to Games.
+  const section = path === '/projects/skate-scape/' ? '/games/' : path;
+  const isCurrent = href => section.startsWith(href);
   const inTools = path.startsWith('/tools/');
   const finder = inTools
     ? '<button type="button" class="tool-switcher-trigger" data-open-tools hidden aria-haspopup="dialog" title="Find a tool (Ctrl or Command + K)">Find a tool <kbd aria-hidden="true">Ctrl K</kbd></button>'
@@ -60,7 +64,7 @@ function footer(path) {
     : '<button type="button" data-open-tools class="footer-shortcut" hidden>Find a tool <kbd aria-hidden="true">Ctrl K</kbd></button>';
   // Grouped like the header: what I build, the free tools, and the site itself.
   const groups = [
-    ['Projects', [['/projects/pcb-art-studio/', 'PCB Art Studio'], ['/projects/fileforge/', 'FileForge'], ['/projects/repodock/', 'Repodock'], ['/projects/skate-scape/', 'Skate Scape'], ['/games/', 'Experiments']]],
+    ['Projects', [['/projects/pcb-art-studio/', 'PCB Art Studio'], ['/projects/fileforge/', 'FileForge'], ['/projects/repodock/', 'Repodock'], ['/games/', 'Games'], ['/projects/skate-scape/', 'Skate Scape']]],
     ['Tools', [['/tools/', 'All file tools'], ['/tools/workspace/', 'Workspace'], ['/downloads/', 'Desktop downloads'], ['offline', 'Offline tools']]],
     ['Site', [['/about/', 'About'], ['/contact/', 'Contact'], ['/privacy/', 'Privacy'], ['/THIRD_PARTY_NOTICES.md', 'Credits']]],
   ];
@@ -87,6 +91,9 @@ export function siteTemplates() {
           .replace('<fileforge-workbench></fileforge-workbench>', readFileSync(new URL('./workspace-template.html', import.meta.url), 'utf8'))
           .replace('<edition-choice></edition-choice>', renderEditionChoice())
           .replace('<product-demo data-app="fileforge"></product-demo>', renderProductDemo())
+          .replace('<game-shots></game-shots>', renderGameShots())
+          .replace('<game-names></game-names>', renderGameNames())
+          .replace('<game-list></game-list>', renderGameList())
           .replace('<quick-jobs></quick-jobs>', renderQuickJobs())
           .replace('<tool-directory></tool-directory>', renderToolDirectory())
           .replace('<conversion-picker></conversion-picker>', renderConversionPicker())

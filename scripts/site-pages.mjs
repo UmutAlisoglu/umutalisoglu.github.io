@@ -32,7 +32,7 @@ try {
       assert.equal(await page.locator('h1').count(), 1, path);
       const title = await page.title(); assert.ok(!titles.has(title), title); titles.add(title);
       assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), `https://alisoglu.com${path}`);
-      assert.equal(await page.locator('header nav [aria-current]').count(), ['/', '/privacy/', '/games/', '/downloads/'].includes(path) ? 0 : 1, path);
+      assert.equal(await page.locator('header nav [aria-current]').count(), ['/', '/privacy/', '/downloads/'].includes(path) ? 0 : 1, path);
       assert.equal(await page.locator('footer a[href="/privacy/"]').count(), 1);
       const duplicates = await page.evaluate(() => { const ids = [...document.querySelectorAll('[id]')].map(node => node.id); return ids.filter((id, index) => ids.indexOf(id) !== index); });
       assert.deepEqual(duplicates, [], path);
@@ -181,9 +181,9 @@ try {
     await page.goto(base); assert.equal(await page.locator('header nav a[href="/tools/"]').count(), 1);
     assert.equal(await page.locator('.work-shortcuts a[href="/tools/"]').count(), 1);
     assert.equal(await page.locator('#work .row').count(), 4);
-    for (const href of await page.locator('#work .row').evaluateAll(rows => rows.map(row => new URL(row.href).pathname))) assert.match(href, /^\/projects\//);
+    for (const href of await page.locator('#work .row').evaluateAll(rows => rows.map(row => new URL(row.href).pathname))) assert.match(href, /^\/(?:projects|games)\//);
     await page.getByRole('link', { name: 'All projects →' }).click(); assert.equal(new URL(page.url()).pathname, '/projects/');
-    assert.equal(await page.locator('header a[href="/games/"]').count(), 0);
+    assert.equal(await page.locator('header a[href="/games/"]').count(), 1);
   });
   await check('all pages fit desktop, tablet and narrow phones', async () => {
     for (const width of [1440, 768, 390, 320]) {
