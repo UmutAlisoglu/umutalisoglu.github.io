@@ -21,3 +21,5 @@ Since the second pass the homepage slider uses `pcb-sunrise-art.webp` and `pcb-s
 Homepage menu (24 December 2026): `fileforge-pdf-editor.webp` and `pcb-art-studio-editor.webp` are actual captures of the PDF editor with its built-in sample invoice and of the board editor with its sample card. `skate-scape-session.webp` and `nfc-card.webp` are copies of the `.jpg` files of the same name.
 
 The `.webp` copies of the two board previews (`pcb-art-studio`, `nfc-card`) have transparent corners, so they sit on any page colour.
+
+Games page (29 December 2026): `stoop.webp` and `stoop-dive.webp` are actual frames of the game Stoop.

@@ -13,6 +13,18 @@ export const games = [
       { src: '/assets/screenshots/skate-scape-session.webp', width: 1440, height: 900, alt: 'A skateboarder in mid-trick on the edge of the castle fountain', caption: 'Riding the fountain wall' },
     ],
   },
+  {
+    // The finished build lives in public/stoop/. To update it, build the stoop repository and copy its dist folder there.
+    name: 'Stoop',
+    kind: 'In development, computer only',
+    play: '/stoop/',
+    text: 'You are a peregrine falcon over Manhattan at sunset. Fold your wings, dive between the towers and pull out just above the taxis. There are eight dive runs, a pigeon hunt and a photo mode.',
+    facts: [['Play with', 'Mouse and keyboard, or gamepad'], ['Runs in', 'Chrome or Edge on a computer'], ['Needs', 'A dedicated graphics card for now']],
+    shots: [
+      { src: '/assets/screenshots/stoop.webp', width: 1440, height: 810, alt: 'A peregrine falcon stands on a roof ledge between office towers in low sunlight', caption: 'Resting above the avenue' },
+      { src: '/assets/screenshots/stoop-dive.webp', width: 1440, height: 761, alt: 'The falcon dives head first between two skyscrapers towards a glowing street', caption: 'Diving at 306 km/h' },
+    ],
+  },
 ];
 
 const picture = ({ src, width, height, alt }, attributes) => `<img src="${src}" width="${width}" height="${height}" alt="${alt}" ${attributes} decoding="async">`;

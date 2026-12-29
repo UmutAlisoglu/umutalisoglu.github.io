@@ -49,7 +49,7 @@ async function pinned(id) {
 
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
-  if (event.request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/skate-scape/') || !event.clientId && !event.resultingClientId) return;
+  if (event.request.method !== 'GET' || url.origin !== self.location.origin || /^\/(?:skate-scape|stoop)\//.test(url.pathname) || !event.clientId && !event.resultingClientId) return;
   event.respondWith((async () => {
     const navigation = event.request.mode === 'navigate';
     // Queries are UI options, never file content. Only an allowlisted public

@@ -7,7 +7,7 @@ This is the source for [alisoglu.com](https://alisoglu.com/), my personal websit
 - [About me](https://alisoglu.com/about/) — who I am and what I work on.
 - [FileForge](https://alisoglu.com/tools/) — browser tools for images, PDFs, spreadsheets, video and text. There’s a connected workspace for passing results from one tool to another, too. Windows 0.3.1 bundles that workspace and its engines, alongside the native converters.
 - [Repodock](https://alisoglu.com/projects/repodock/) — a Windows app for running local GitHub projects and following their logs.
-- [Games](https://alisoglu.com/games/) — browser games, starting with the unofficial Skate Scape fan project.
+- [Games](https://alisoglu.com/games/) — browser games: the unofficial Skate Scape fan project, and Stoop, a falcon flying game in development.
 - [Downloads](https://alisoglu.com/downloads/) — desktop releases and setup notes.
 
 Questions or ideas? [Say hello](mailto:umut@alisoglu.com), or [open an issue](https://github.com/UmutAlisoglu/umutalisoglu.github.io/issues).
@@ -36,7 +36,7 @@ npm run preview
 - `src/site/templates.js` expands shared navigation and footers into plain HTML at build time. Navigation works without JavaScript.
 - `src/site/personal.css` handles the personal pages and shared site shell. The artwork is CSS, SVG and existing project images; there are no external font requests.
 - `src/site/premium.css` refines the shared surfaces and project presentation. `experience.js` adds the mobile menu and short section reveals, with a reduced-motion option and no dependencies. The navigation remains available without JavaScript.
-- `src/site/games.js` lists the games. A new entry appears on the Games page and in the home menu.
+- `src/site/games.js` lists the games. A new entry appears on the Games page and in the home menu. `public/stoop/` is the finished build of Stoop, copied from its own repository.
 - `src/fileforge/` contains the file-processing tools; `src/site/workspace.js` connects them.
 - `tools/` contains the tool directory, individual guides and workspace entry point.
 

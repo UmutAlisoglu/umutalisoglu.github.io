@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stoop: fly a peregrine falcon through Manhattan</title>
+<meta name="description" content="A free flying game in the browser. You are a peregrine falcon over Manhattan at sunset: climb, fold your wings, dive, and pull out just above the traffic.">
+<meta name="theme-color" content="#1c1219">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="preload" as="image" href="./title.jpg" fetchpriority="high">
+<style>html,body{color:#f6efe3;background:#1c1219;height:100%;margin:0;font:13px/1.4 ui-sans-serif,system-ui,Segoe UI,sans-serif;overflow:hidden}canvas{margin:auto;display:block;position:absolute;inset:0}#load{pointer-events:none;font-size:clamp(15px,1.06vw,28px);line-height:1.55;transition:opacity .9s;position:absolute;inset:0}#load img{object-fit:cover;width:100%;height:100%;position:absolute;inset:0}#load:after{content:"";background:linear-gradient(90deg,#110b12c7,#110b1285 32%,#110b1200 62%),linear-gradient(#110b1200 74%,#110b128c);position:absolute;inset:0}#load>div{z-index:1;box-sizing:border-box;padding:calc(clamp(24px,5.2vw,120px) + min(17vh,14vw)) clamp(24px,5.2vw,120px) 0;position:absolute;inset:0}@media (max-aspect-ratio:1){#load>div{padding-top:calc(50vh + clamp(24px,5.2vw,120px))}#load>div b{max-width:24em}#load img{object-position:66% 0}#load:after{background:linear-gradient(#110b1200 34%,#110b12b8 66%,#110b12e6)}}#load h1{letter-spacing:-.025em;margin:0 0 .2em -.04em;font:600 clamp(72px,10.5vw,280px)/.84 Bahnschrift,DIN Alternate,Avenir Next Condensed,Roboto Condensed,Arial Narrow,system-ui,sans-serif}#load b{text-shadow:0 1px 6px #110b12b3;max-width:min(24em,34vw);font-weight:400;display:block}#load i{background:#fff0da40;border-radius:2px;max-width:31em;height:3px;margin:.7em 0 0;display:block;overflow:hidden}#load i u{background:#ffb566;width:0;height:100%;transition:width .25s;display:block}#bar{opacity:0;text-shadow:0 1px 3px #000;align-items:center;gap:14px;transition:opacity .25s;display:flex;position:absolute;bottom:18px;left:24px;right:24px}body.ui #bar,#bar:focus-within{opacity:1}body:not(.ui):not(.wait){cursor:none}#bar button{color:inherit;font:inherit;cursor:pointer;background:0 0;border:0;padding:6px 4px}#bar button:focus-visible,#bar input:focus-visible{outline-offset:3px;outline:2px solid #ffb566}#bar input{accent-color:#ffb566;flex:1}#tc{font-variant-numeric:tabular-nums;text-align:right;min-width:92px}#note{opacity:0;pointer-events:none;text-shadow:0 1px 3px #000;transition:opacity .6s;position:absolute;top:18px;left:24px}</style>
+  <script type="module" crossorigin src="./assets/index-Cm70eQX-.js"></script>
+</head>
+<body class="wait">
+<canvas id="c"></canvas>
+<div id="load"><img src="./title.jpg" alt=""><div><h1>Stoop</h1><b id="msg" role="status">Building the city</b><i><u id="pg"></u></i></div></div>
+<div id="note" role="status"></div>
+<div id="bar"><button id="play">Pause</button><input id="seek" type="range" min="0" max="16" step="0.0166667" value="0" aria-label="Shot time"><span id="tc">0.00 / 16.00</span></div>
+<noscript>Stoop needs JavaScript.</noscript>
+</body>
+</html>

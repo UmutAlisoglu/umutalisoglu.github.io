@@ -123,6 +123,7 @@ test('offline responses are allowlisted; games, uploads and external requests ar
   const worker = await app.request('/tools/_assets/tool-check.js', { clientId: 'pending-worker' });
   assert.match(await worker.text(), /public tool code/, 'Worker scripts load without waiting for their own client to initialize');
   assert.equal(await app.request('/skate-scape/cache/game.bin'), null);
+  assert.equal(await app.request('/stoop/index.html'), null);
   assert.equal(await app.request('/tools/workspace/', { method: 'POST' }), null);
   assert.equal(await app.request('https://elsewhere.test/file'), null);
   await assert.rejects(app.request('/tools/unknown/', { mode: 'navigate' }), /Network unavailable/);
