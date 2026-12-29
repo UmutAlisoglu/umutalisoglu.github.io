@@ -32,7 +32,7 @@ export async function compressVideo(file, options, report, signal) {
     try { budget = videoBudget(goal, duration, !options.removeAudio); }
     catch (error) { if (goal === target) throw error; goal = target; budget = videoBudget(goal, duration, !options.removeAudio); }
     let bitrate = budget.video, best = null;
-    const finished = bytes => ({ bytes, name: resultName(file.name, 'mp4'), type: 'video/mp4', detail: bytes.byteLength > file.size ? 'Full duration retained. Your video was already well compressed, so this copy isn’t smaller.' : 'Full duration retained. Output size checked against your target.' });
+    const finished = bytes => ({ bytes, name: resultName(file.name, 'mp4', 'compressed', true), type: 'video/mp4', detail: bytes.byteLength > file.size ? 'Full duration retained. Your video was already well compressed, so this copy isn’t smaller.' : 'Full duration retained. Output size checked against your target.' });
     const height = Number(options.height);
     const filter = height ? `scale=-2:trunc(min(${height}\\,ih)/2)*2` : 'scale=trunc(iw/2)*2:trunc(ih/2)*2';
     for (attempt = 0; attempt < 3; attempt++) {

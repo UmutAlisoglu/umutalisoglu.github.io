@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import opentype from 'opentype.js';
 import { Face } from '../src/nfc-card/text.js';
 import { buildCard, DEFAULTS, R0, CX, CY, W } from '../src/nfc-card/card.js';
+import { cardLink } from '../src/nfc-card/options.js';
 import { fabricationFiles, checkCard } from '../src/nfc-card/fab.js';
 import { area, inter, disc, union } from '../src/nfc-card/geom.js';
 
@@ -66,4 +67,26 @@ test('long text shrinks and reports what does not fit', () => {
   const ok = buildCard(faces, { ...DEFAULTS, first: 'Ayşe', last: 'Yılmaz', monogram: 'AY', rows: [{ icon: 'phone', text: '+49 151 2345678' }, { icon: 'pin', text: 'Berlin' }] });
   assert.deepEqual(ok.notes, []);
   assert.ok(checkCard(ok).ok, checkCard(ok).issues.join('\n'));
+});
+
+test('everyday names and addresses pass the manufacturing check', () => {
+  const rows = (...list) => list.map(([icon, text]) => ({ icon, text }));
+  for (const options of [
+    { first: 'Anna', last: 'Schmidt', monogram: 'AS', rows: rows(['mail', 'anna.schmidt@web.de'], ['phone', '+49 170 1234567'], ['pin', 'Königstraße 12, 70173 Stuttgart']), tagline: 'ARCHITEKTUR · INNENRÄUME', footer: 'BÜRO SCHMIDT · STUTTGART', backTitle: 'anna-schmidt.de', url: 'https://anna-schmidt.de' },
+    { first: 'Şükrü', last: 'Çağlar-Öztürk', monogram: 'ŞÇ', rows: rows(['mail', 'sukru@caglar.av.tr'], ['phone', '0532 111 22 33'], ['pin', 'Çankaya, Ankara']), tagline: 'AVUKATLIK BÜROSU', footer: 'İŞ HUKUKU · AİLE HUKUKU', backTitle: 'caglar.av.tr', url: 'caglar.av.tr' },
+    { first: 'Christopher', last: 'Montgomery', monogram: 'CM', rows: rows(['mail', 'c.montgomery@example.com'], ['globe', 'montgomery.example.com'], ['phone', '+44 20 7946 0958']), tagline: 'PHOTOGRAPHY · FILM', footer: 'LONDON · MANCHESTER', backTitle: 'montgomery.co.uk', url: 'https://montgomery.co.uk' },
+  ]) {
+    const card = buildCard(faces, options);
+    assert.deepEqual(card.notes, [], options.first);
+    assert.deepEqual(checkCard(card).issues, [], options.first);
+  }
+});
+
+test('text that cannot be made stops the download with a reason', () => {
+  const notes = options => buildCard(faces, { ...DEFAULTS, ...options }).notes.filter(n => n.blocking).map(n => n.field);
+  assert.deepEqual(notes({ last: 'Иван' }), ['last']);
+  assert.deepEqual(notes({ url: 'not a link' }), ['url']);
+  assert.deepEqual(notes({ first: 'Maximilian-Alexander', last: 'Müller-Lüdenscheidt' }).length > 0, true);
+  assert.equal(cardLink('example.com/me'), 'https://example.com/me');
+  for (const bad of ['', 'hello', 'a b.com', 'javascript:alert(1)', 'https://']) assert.equal(cardLink(bad), '', bad);
 });

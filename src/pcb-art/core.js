@@ -110,6 +110,21 @@ export function luminance(rgba, length) {
   return out;
 }
 
+/**
+ * What to put behind the transparent parts of an image: 0 (black) for a light logo, which would
+ * vanish on white paper, and 1 (white) for everything else.
+ */
+export function backdrop(rgba) {
+  let clear = 0, weight = 0, sum = 0;
+  const length = rgba.length / 4;
+  for (let i = 0; i < length; i++) {
+    const a = rgba[i * 4 + 3] / 255;
+    if (a < 0.06) { clear++; continue; }
+    weight += a; sum += a * (0.2126 * rgba[i * 4] + 0.7152 * rgba[i * 4 + 1] + 0.0722 * rgba[i * 4 + 2]) / 255;
+  }
+  return clear / length > 0.05 && weight && sum / weight > 0.65 ? 0 : 1;
+}
+
 /** Brightness, contrast, gamma, auto levels and inversion, in place. */
 export function adjustTone(gray, { brightness = 0, contrast = 0, invert = false, autoLevels = true } = {}) {
   let low = 0, high = 1;

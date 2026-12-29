@@ -5,11 +5,11 @@
 import qrcode from 'qrcode-generator';
 import {
   union, diff, inter, offset, polygon, disc, ring, box, rrect, stroke, rotate, scale, translate,
-  bounds, outers, blob, S, EMPTY,
+  bounds, outers, pieces, blob, thinParts, significant, S, EMPTY,
 } from './geom.js';
 import { arcText, centredText } from './text.js';
 import { flattenSvgPath } from './svgpath.js';
-import { DEFAULTS } from './options.js';
+import { DEFAULTS, cardLink } from './options.js';
 
 export { DEFAULTS, ICON_LABELS } from './options.js';
 
@@ -146,6 +146,51 @@ export const ICONS = {
 
 // ------------------------------------------------------------ the card
 
+/** Separate shapes that come closer than the 0.15 mm the makers ask for. */
+const closeShapes = g => pieces(g).length - pieces(offset(g, 0.075)).length;
+const thinSpots = g => significant(thinParts(g, 0.155), 0.0015).length;
+/**
+ * Makes printed text safe to manufacture. Text with hairlines is made slightly bolder, letters
+ * that sit too close are spaced out a little (while the line still fits), and what stays closer
+ * than 0.15 mm, such as a dot over its letter, is joined. `draw` returns the text for a given
+ * extra letter spacing.
+ */
+function safeText(draw, room = 0, letters = 1) {
+  const plain = draw(0);
+  let grow = 0;
+  while (grow < 0.045 && thinSpots(offset(plain, grow))) grow += 0.015;
+  let g = offset(plain, grow), close = closeShapes(g);
+  for (let extra = 0.03; close > 0 && extra <= 0.12 && extra * letters <= room; extra += 0.03) {
+    const wider = offset(draw(extra), grow), left = closeShapes(wider);
+    if (left < close) { g = wider; close = left; }
+  }
+  // A joint can end up near the next letter, so look again.
+  for (let i = 0; i < 3 && close > 0; i++) { g = joinClose(g); close = closeShapes(g); }
+  return g;
+}
+/** Bridges separate shapes less than 0.15 mm apart with a joint at least 0.15 mm thick. */
+function joinClose(g) {
+  const shapes = pieces(g).map(shape => ({ grown: offset(shape, 0.08), box: bounds(shape) })), joints = [];
+  shapes.forEach((a, i) => {
+    for (const b of shapes.slice(i + 1)) {
+      if (a.box.x0 - b.box.x1 > 0.16 || b.box.x0 - a.box.x1 > 0.16 || a.box.y0 - b.box.y1 > 0.16 || b.box.y0 - a.box.y1 > 0.16) continue;
+      const touch = inter(a.grown, b.grown);
+      if (touch.length) joints.push(offset(touch, 0.075));
+    }
+  });
+  return union(g, ...joints);
+}
+// Only the line being typed changes, so the other lines are kept from the previous build.
+const safeCache = new Map();
+function cached(key, make) {
+  const id = JSON.stringify(key);
+  let g = safeCache.get(id);
+  if (g) safeCache.delete(id); else g = make();
+  safeCache.set(id, g);
+  if (safeCache.size > 40) safeCache.delete(safeCache.keys().next().value);
+  return g;
+}
+
 /** Cut off anything right of x (text that is too long even at its smallest size). */
 const clipRight = (g, x) => inter(g, box(0, 0, x, H));
 
@@ -182,6 +227,12 @@ export function buildCard(faces, options = {}) {
   const side = () => ({ cu: [], gold: [], pads: [], bare: [], silk: [], text: [] });
   const TOP = side(), BOT = side();
   const mono = (txt, size, x, y, opts) => { const t = faces.mono.text(txt, size, x, y, opts); return { ...t, geom: offset(t.geom, MONO_GROW) }; };
+  // Characters without a drawing would come out as empty boxes on the board.
+  const printed = [['first', 'name', faces.bold, o.first], ['last', 'name', faces.bold, o.last], ['monogram', 'monogram', faces.black, o.monogram], ['tagline', 'line around the tap target', faces.mono, (o.tagline || '').toUpperCase()], ['footer', 'bottom line', faces.mono, (o.footer || '').toUpperCase()], ['backTitle', 'big line on the back', faces.bold, o.backTitle], ...(o.rows || []).map((row, i) => [`row${i}`, `contact line ${i + 1}`, faces.medium, row?.text])];
+  for (const [field, label, face, value] of printed) {
+    const missing = face.missing(value || '');
+    if (missing.length) notes.push({ field, blocking: true, text: `The ${label} has characters this card font can’t print: ${missing.slice(0, 6).join(' ')}. Use Latin letters.` });
+  }
 
   const fixed = staticParts();
   const circuit = fixed.circuit;
@@ -193,9 +244,8 @@ export function buildCard(faces, options = {}) {
   const tagline = (o.tagline || '').trim().toUpperCase();
   if (tagline) {
     const f = fit(faces.mono, tagline, 1.3, 1.0, 26.5, 0.32);
-    if (!f.fits) notes.push({ field: 'tagline', text: 'The tagline is too long for the arc. Shorten it to show all of it.' });
-    const t = arcText(faces.mono, tagline, f.size, TC[0], TC[1], 11.0, { centerDeg: 90, tracking: f.tracking });
-    TOP.text.push(offset(t.geom, MONO_GROW));
+    if (!f.fits) notes.push({ field: 'tagline', blocking: true, text: 'The tagline is too long for the arc. Shorten it to show all of it.' });
+    TOP.text.push(cached(['tagline', tagline], () => safeText(extra => offset(arcText(faces.mono, tagline, f.size, TC[0], TC[1], 11.0, { centerDeg: 90, tracking: f.tracking + extra }).geom, MONO_GROW), 26.5 - f.width, tagline.length)));
   }
 
   // front: identity (left)
@@ -220,15 +270,15 @@ export function buildCard(faces, options = {}) {
   let nameFits = true;
   for (let i = 0; i < lines.length; i++) {
     const isLast = i === lines.length - 1;
-    const f = fit(faces.bold, lines[i], 5.9, 3.0, limit - nameX, -0.12, isLast ? dotExtra : 0);
+    const f = fit(faces.bold, lines[i], 5.9, 2.4, limit - nameX, -0.12, isLast ? dotExtra : 0);
     nameSize = Math.min(nameSize, f.size);
     nameFits = nameFits && f.fits;
-    if (!f.fits) notes.push({ field: i === 0 && lines.length === 2 ? 'first' : 'last', text: 'The name is too long for one line, even in the smallest size.' });
+    if (!f.fits) notes.push({ field: i === 0 && lines.length === 2 ? 'first' : 'last', blocking: true, text: 'The name is too long for one line, even in the smallest size. Shorten it or leave the monogram empty.' });
   }
   if (lines.length === 1) nameSize = Math.min(nameSize * 1.12, fit(faces.bold, lines[0], 6.6, 3.0, limit - nameX, -0.12, dotExtra).size);
   lines.forEach((line, i) => {
     const t = faces.bold.text(line, nameSize, nameX, nameY[i], { tracking: -0.12 * nameSize / 5.9 });
-    TOP.text.push(clipRight(t.geom, limit));
+    TOP.text.push(clipRight(cached(['name', line, nameSize, nameX, nameY[i], limit, i === lines.length - 1 && dotExtra], () => safeText(extra => extra ? faces.bold.text(line, nameSize, nameX, nameY[i], { tracking: -0.12 * nameSize / 5.9 + extra }).geom : t.geom, limit - nameX - t.width - (i === lines.length - 1 ? dotExtra : 0), line.length)), limit));
     if (o.dot && nameFits && i === lines.length - 1) {
       const k = nameSize / 5.9;
       TOP.gold.push(disc(nameX + t.width + 1.17 * k, nameY[i] + 0.62 * k, 0.66 * k));
@@ -245,20 +295,21 @@ export function buildCard(faces, options = {}) {
     TOP.cu.push(t);
     const max = coilLimit(yb - 0.6, yb + 2.4) - (LX + 5.4);
     const f = fit(faces.medium, row.text.trim(), 2.4, 1.7, max, 0.04); // a hair of tracking keeps tight pairs such as "tA" 0.15 mm apart
-    if (!f.fits) notes.push({ field: `row${i}`, text: `Contact line ${i + 1} is too long. Shorten it so it does not run into the antenna.` });
-    TOP.text.push(clipRight(faces.medium.text(row.text.trim(), f.size, LX + 5.4, yb + 0.15, { tracking: f.tracking }).geom, LX + 5.4 + max));
+    if (!f.fits) notes.push({ field: `row${i}`, blocking: true, text: `Contact line ${i + 1} is too long. Shorten it so it does not run into the antenna.` });
+    TOP.text.push(clipRight(cached(['row', i, row.text.trim()], () => safeText(extra => faces.medium.text(row.text.trim(), f.size, LX + 5.4, yb + 0.15, { tracking: f.tracking + extra }).geom, max - f.width, row.text.trim().length)), LX + 5.4 + max));
   });
   const footer = (o.footer || '').trim().toUpperCase();
   const busX = LX + 1.85;
-  if (rows.length > 1) TOP.gold.push(stroke([[busX, rowY[0] - 0.75], [busX, rowY[rows.length - 1] + 2.95]], 0.3));
+  // The line between the icons stops at each tile, so it never runs through an icon.
+  for (let i = 1; i < rows.length; i++) TOP.gold.push(stroke([[busX, rowY[i - 1] - 0.75], [busX, rowY[i] + 2.95]], 0.3));
   if (footer) {
     const footerMax = coilLimit(7.8, 10) - (LX + 5.4);
     const f = fit(faces.mono, footer, 1.25, 1.0, footerMax, 0.2);
-    if (!f.fits) notes.push({ field: 'footer', text: 'The bottom line is too long. Shorten it so it fits next to the antenna.' });
+    if (!f.fits) notes.push({ field: 'footer', blocking: true, text: 'The bottom line is too long. Shorten it so it fits next to the antenna.' });
     if (rows.length) TOP.gold.push(stroke([[busX, rowY[rows.length - 1] - 0.75], [busX, 9.6]], 0.3));
     TOP.gold.push(diff(disc(busX, 8.9, 0.85), disc(busX, 8.9, 0.36)));
     TOP.bare.push(disc(busX, 8.9, 0.36));
-    TOP.text.push(clipRight(mono(footer, f.size, LX + 5.4, 8.4, { tracking: f.tracking }).geom, LX + 5.4 + footerMax));
+    TOP.text.push(clipRight(cached(['footer', footer], () => safeText(extra => mono(footer, f.size, LX + 5.4, 8.4, { tracking: f.tracking + extra }).geom, footerMax - f.width, footer.length)), LX + 5.4 + footerMax));
   }
 
   if (o.ripples) {
@@ -290,20 +341,21 @@ export function buildCard(faces, options = {}) {
   if (backTitle) {
     const half = Math.min(MGC[0] - (BCX + R0 + 1.5), W - 2.6 - MGC[0]);
     const f = fit(faces.bold, backTitle, 3.9, 2.2, 2 * half, -0.08);
-    if (!f.fits) notes.push({ field: 'backTitle', text: 'The big line on the back is too long. Shorten it to fit.' });
-    BOT.text.push(inter(faces.bold.text(backTitle, f.size, MGC[0], 24.6, { tracking: f.tracking, anchor: 'center' }).geom, box(MGC[0] - half, 0, MGC[0] + half, H)));
+    if (!f.fits) notes.push({ field: 'backTitle', blocking: true, text: 'The big line on the back is too long. Shorten it to fit.' });
+    BOT.text.push(inter(cached(['back', backTitle], () => safeText(extra => faces.bold.text(backTitle, f.size, MGC[0], 24.6, { tracking: f.tracking + extra, anchor: 'center' }).geom, 2 * half - f.width, backTitle.length)), box(MGC[0] - half, 0, MGC[0] + half, H)));
   }
 
-  const url = (o.url || '').trim();
+  const url = cardLink(o.url) || (o.url || '').trim();
   let qrInfo = null;
-  if (url) {
+  if (url && !cardLink(url)) notes.push({ field: 'url', blocking: true, text: 'This isn’t a complete web address. It should look like https://example.com.' });
+  else if (url) {
     const qr = qrcode(0, 'M');
     qr.addData(unescape(encodeURIComponent(url)));
     qr.make();
     const NM = qr.getModuleCount();
     const quiet = 1.5;
     const MOD = Math.min(0.52, 16.3 / NM);
-    if (MOD < 0.4) notes.push({ field: 'url', text: 'This link is too long for a QR code that phones can read at this size. Use a shorter link.' });
+    if (MOD < 0.4) notes.push({ field: 'url', blocking: true, text: 'This link is too long for a QR code that phones can read at this size. Use a shorter link.' });
     const qsize = NM * MOD;
     const QX = MGC[0] - qsize / 2, QY = 3.0 + quiet;
     const bg = rrect(QX - quiet, QY - quiet, QX + qsize + quiet, QY + qsize + quiet, 1.0);

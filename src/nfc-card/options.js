@@ -1,20 +1,32 @@
 // Settings shared by the page and the card generator (kept small so the page loads fast).
+// An invented person: shown until somebody types their own details, and never downloadable.
 export const DEFAULTS = {
-  first: 'Umut',
-  last: 'Alisoglu',
+  first: 'Alex',
+  last: 'Morgan',
   dot: false,
-  monogram: 'UA',
+  monogram: 'AM',
   rows: [
-    { icon: 'mail', text: 'umut@alisoglu.com' },
-    { icon: 'globe', text: 'alisoglu.com' },
-    { icon: 'github', text: 'github.com/UmutAlisoglu' },
+    { icon: 'mail', text: 'alex@example.com' },
+    { icon: 'globe', text: 'example.com' },
+    { icon: 'phone', text: '+49 30 1234567' },
   ],
-  tagline: 'SOFTWARE · TOOLS · HARDWARE',
-  footer: 'FILEFORGE · REPODOCK · PCB ART STUDIO',
-  backTitle: 'alisoglu.com',
-  url: 'https://alisoglu.com',
+  tagline: 'DESIGN · BUILD · REPEAT',
+  footer: 'BERLIN · WORLDWIDE',
+  backTitle: 'example.com',
+  url: 'https://example.com',
   ripples: true,
 };
+
+/** A web address ready for the QR code and tag ("example.com" gets https://), or '' if it isn't one. */
+export function cardLink(value) {
+  const text = String(value || '').trim();
+  if (!text || /\s/.test(text)) return '';
+  const full = /^[a-z][a-z0-9+.-]*:\/\//i.test(text) ? text : `https://${text}`;
+  try {
+    const url = new URL(full);
+    return /^https?:$/.test(url.protocol) && /^[^.]+(\.[^.]+)+$/.test(url.hostname) ? full : '';
+  } catch { return ''; }
+}
 
 export const ICON_LABELS = { mail: 'Email', globe: 'Website', github: 'GitHub', phone: 'Phone', code: 'Code', pin: 'Place' };
 

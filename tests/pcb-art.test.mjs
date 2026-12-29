@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bitmapRectangles, bitmapGerber, boardGeometry, buildLayers, despeckle, quantize, outlineGerber, drillFile, fabricationFiles, orderNotes, insideDistance } from '../src/pcb-art/core.js';
+import { backdrop, bitmapRectangles, bitmapGerber, boardGeometry, buildLayers, despeckle, quantize, outlineGerber, drillFile, fabricationFiles, orderNotes, insideDistance } from '../src/pcb-art/core.js';
 import { checkRules, fabricationProfiles, fabricationRules, ruleWarnings, FAB_ADJUSTED, FAB_CLIPPED } from '../src/pcb-art/core.js';
 
 // Reads rectangle flashes back from a Gerber layer and paints them onto a grid.
@@ -232,4 +232,13 @@ test('every Gerber layer carries the X2 attributes CAM tools use to align and id
     assert.match(text, /M02\*\n$/, name);
   }
   assert.match(files['pcb-art-NPTH.DRL'], /TF\.FileFunction,NonPlated,1,2,NPTH/);
+});
+
+test('a white logo on a transparent background gets a dark backdrop', () => {
+  const image = (logo, back) => new Uint8ClampedArray(Array.from({ length: 100 }, (_, i) => i < 30 ? logo : back).flat());
+  assert.equal(backdrop(image([255, 255, 255, 255], [0, 0, 0, 0])), 0);
+  assert.equal(backdrop(image([255, 220, 90, 255], [0, 0, 0, 0])), 0);
+  assert.equal(backdrop(image([20, 20, 30, 255], [0, 0, 0, 0])), 1);
+  assert.equal(backdrop(image([255, 255, 255, 255], [250, 250, 250, 255])), 1);
+  assert.equal(backdrop(image([0, 0, 0, 0], [0, 0, 0, 0])), 1);
 });

@@ -49,7 +49,7 @@ try {
     await page.getByRole('button', { name: 'Email-ready photos', exact: true }).click();
     await page.locator('[name=width]').fill('60'); await submit().click();
     const zip = unzipSync(await download()), names = Object.keys(zip);
-    assert.deepEqual(names, ['photo-fileforge.jpg', 'photo-fileforge-2.jpg']);
+    assert.deepEqual(names, ['photo.jpg', 'photo-2.jpg']);
     const dimensions = await page.evaluate(async images => {
       const results = [];
       for (const data of images) {

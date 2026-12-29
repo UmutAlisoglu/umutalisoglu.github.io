@@ -4,16 +4,21 @@ export function formatBytes(bytes) {
   return `${(bytes / 1_000_000).toFixed(1)} MB`;
 }
 
-export function resultName(name, extension) {
-  const safe = name.replace(/[\\/<>:"|?*\x00-\x1f]/g, '_').replace(/\.[^.]+$/, '').replace(/(?:-fileforge)+$/i, '').slice(0, 140);
-  return `${safe || 'file'}-fileforge.${extension}`;
+const sameFormat = (a, b) => a.toLowerCase().replace('jpeg', 'jpg') === b.toLowerCase().replace('jpeg', 'jpg');
+// Results keep the visitor's own file name. The note ("cropped", "compressed") is only added when the
+// name would otherwise be the same as the original's, or when the caller always wants it.
+export function resultName(name, extension, note = 'edited', always = false) {
+  const original = name.match(/\.([^.]+)$/)?.[1] || '';
+  const safe = name.replace(/[\\/<>:"|?*\x00-\x1f]/g, '_').replace(/\.[^.]+$/, '').replace(/(?:-fileforge)+$/i, '').slice(0, 140) || 'file';
+  const noted = (always || sameFormat(original, extension)) && !safe.toLowerCase().endsWith(`-${note}`);
+  return `${safe}${noted ? `-${note}` : ''}.${extension}`;
 }
 
 // A custom stem never changes the real export's extension or format.
 export function downloadName(stem, original) {
   const extension = original.match(/\.([a-z0-9]+)$/i)?.[1] || 'bin';
   let safe = String(stem).normalize('NFC').replace(/[\\/<>:"|?*\x00-\x1f\x7f]/g, '_').trim().replace(/^\.+|[. ]+$/g, '').slice(0, 140);
-  if (!safe) safe = original.replace(/\.[^.]+$/, '') || 'fileforge-result';
+  if (!safe) safe = original.replace(/\.[^.]+$/, '') || 'result';
   if (/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(safe)) safe = `file_${safe}`;
   return `${safe}.${extension}`;
 }
@@ -22,7 +27,7 @@ export function downloadName(stem, original) {
 export function batchNames(files, extension) {
   const used = new Set();
   return files.map(file => {
-    const base = resultName(file.name, extension);
+    const base = resultName(file.name, extension, 'converted');
     let name = base, suffix = 2;
     while (used.has(name.toLowerCase())) name = base.replace(/\.[^.]+$/, `-${suffix++}.${extension}`);
     used.add(name.toLowerCase());
@@ -49,11 +54,6 @@ export function videoBudget(targetBytes, duration, keepAudio) {
   return { video, audio };
 }
 
-export function columnGroups(columns, maximum = 7) {
-  const groups = [];
-  for (let start = 0; start < columns; start += maximum) groups.push([start, Math.min(columns, start + maximum)]);
-  return groups;
-}
 // Preserve ordinary text/number editing while allowing file paste on drop zones.
 export function isTextEditingTarget(target) {
   const control = target?.closest?.('input,textarea,[contenteditable]');

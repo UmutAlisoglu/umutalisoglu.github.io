@@ -1,6 +1,6 @@
 // NFC Card Builder page: form -> worker -> SVG preview, downloads, and Web NFC tag writing.
 import '@fontsource/jetbrains-mono/700.css';
-import { DEFAULTS, ICON_LABELS, MASK_COLOURS, FINISHES } from './options.js';
+import { DEFAULTS, ICON_LABELS, MASK_COLOURS, FINISHES, cardLink } from './options.js';
 
 const root = document.querySelector('[data-nfc-builder]');
 const form = root.querySelector('form');
@@ -23,9 +23,8 @@ for (let i = 0; i < 3; i++) {
   const input = document.createElement('input');
   input.name = `row${i}`;
   input.maxLength = 40;
-  input.value = def.text;
   input.setAttribute('aria-label', `Contact line ${i + 1}`);
-  input.placeholder = ['you@example.com', 'example.com', 'github.com/you'][i];
+  input.placeholder = def.text;
   row.append(select, input);
   rowsEl.append(row);
 }
@@ -57,20 +56,30 @@ for (const [id, f] of Object.entries(FINISHES)) {
   $('[data-metals]').append(radio('finish', id, 'pcb-metal-option', [dot, document.createTextNode(f.label)], `${f.label} (${f.fab})`, id === 'silver'));
 }
 
+// The card used to start with the site owner's own details. Leave those out when bringing back
+// a form that was saved then.
+const OLD_EXAMPLE = {
+  first: 'Umut', last: 'Alisoglu', monogram: 'UA', row0: 'umut@alisoglu.com', row1: 'alisoglu.com', row2: 'github.com/UmutAlisoglu',
+  tagline: 'SOFTWARE · TOOLS · HARDWARE', footer: 'FILEFORGE · REPODOCK · PCB ART STUDIO', backTitle: 'alisoglu.com', url: 'https://alisoglu.com',
+};
 // remembered form (only in this browser)
 try {
   const saved = JSON.parse(localStorage.getItem(STORE) || 'null');
   if (saved) for (const [k, v] of Object.entries(saved)) {
     const els = form.elements[k];
-    if (!els) continue;
+    if (!els || OLD_EXAMPLE[k] === v) continue;
     if (els instanceof RadioNodeList) { for (const r of els) r.checked = r.value === v; }
     else if (els.type === 'checkbox') els.checked = !!v;
     else els.value = v;
   }
 } catch { /* storage unavailable */ }
 
+const TEXT_FIELDS = ['first', 'last', 'monogram', 'row0', 'row1', 'row2', 'tagline', 'footer', 'backTitle', 'url'];
+/** Nothing typed yet: the preview shows an invented person, which can't be downloaded. */
+const isExample = () => TEXT_FIELDS.every(name => !form.elements[name].value.trim());
 function readForm() {
   const f = form.elements;
+  if (isExample()) return { ...DEFAULTS, dot: f.dot.checked, ripples: f.ripples.checked };
   return {
     first: f.first.value, last: f.last.value, monogram: f.monogram.value, dot: f.dot.checked,
     rows: [0, 1, 2].map(i => ({ icon: f[`icon${i}`].value, text: f[`row${i}`].value })),
@@ -93,26 +102,55 @@ function save() {
 }
 
 // ------------------------------------------------------------ worker
-const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
-let seq = 0;
-const pending = new Map();
+function engine() {
+  const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+  let seq = 0;
+  const pending = new Map();
+  worker.onmessage = ({ data }) => {
+    const resolve = pending.get(data.id);
+    pending.delete(data.id);
+    if (resolve) resolve(data);
+  };
+  worker.onerror = () => {
+    for (const resolve of pending.values()) resolve({ type: 'error', message: 'the drawing engine stopped. Reload the page to try again' });
+    pending.clear();
+  };
+  return msg => new Promise(resolve => { const id = ++seq; pending.set(id, resolve); worker.postMessage({ ...msg, id }); });
+}
+const ask = engine();
 let latestBuild = 0;
-worker.onmessage = ({ data }) => {
-  const resolve = pending.get(data.id);
-  pending.delete(data.id);
-  if (resolve) resolve(data);
-};
-const ask = msg => new Promise(resolve => { const id = ++seq; pending.set(id, resolve); worker.postMessage({ ...msg, id }); });
+// The manufacturing check takes a moment, so it has its own worker and typing stays smooth.
+let askChecker = null, checking = false, checkTimer = 0, passed = null;
+const allowDownload = on => downloadButtons.forEach(b => { if (b) b.disabled = !on; });
+function setWarnings(list) {
+  warningsEl.replaceChildren(...list.map(text => {
+    const li = document.createElement('li');
+    li.textContent = text;
+    return li;
+  }));
+}
+async function runCheck() {
+  if (checking) return;
+  checking = true;
+  const id = latestBuild;
+  askChecker ||= engine();
+  const result = await askChecker({ type: 'check', options: readForm() });
+  checking = false;
+  if (id !== latestBuild || checkTimer) { if (!checkTimer) runCheck(); return; }
+  if (result.type === 'error') { statusEl.textContent = `Could not check the card: ${result.message}`; return; }
+  passed = result.check;
+  allowDownload(true);
+  if (passed.ok) statusEl.textContent = 'Ready to download. The manufacturing check passed.';
+  else {
+    statusEl.textContent = 'The maker may question this card. Change the text named below, or download it anyway.';
+    setWarnings(passed.issues);
+  }
+}
 
 function show(result) {
   if (result.type === 'error') { statusEl.textContent = `Could not draw the card: ${result.message}`; return; }
   $('[data-svg="front"]').innerHTML = result.front;
   $('[data-svg="back"]').innerHTML = result.back;
-  warningsEl.replaceChildren(...result.notes.map(n => {
-    const li = document.createElement('li');
-    li.textContent = n.text;
-    return li;
-  }));
 }
 
 let busy = false, queued = false;
@@ -120,14 +158,20 @@ async function build() {
   if (busy) { queued = true; return; }
   busy = true;
   const id = ++latestBuild;
+  const example = isExample();
   const result = await ask({ type: 'build', options: readForm(), look: readLook() });
   busy = false;
   if (queued) { queued = false; build(); return; }
   if (id !== latestBuild) return;
   show(result);
-  if (result.type !== 'error') {
-    statusEl.textContent = result.notes.length ? 'Some text was shortened to fit. See the notes below.' : 'Ready to download. The preview shows the card as it will be made.';
-    downloadButtons.forEach(b => { if (b) b.disabled = false; });
+  if (result.type === 'error') return;
+  setWarnings(result.notes.map(note => note.text));
+  if (example) statusEl.textContent = 'This is an example. Type your details to make your own card.';
+  else if (result.notes.some(note => note.blocking)) statusEl.textContent = 'Not ready yet. Fix the points below to download your card.';
+  else {
+    statusEl.textContent = 'Checking that the card can be made…';
+    clearTimeout(checkTimer);
+    checkTimer = setTimeout(() => { checkTimer = 0; runCheck(); }, 350);
   }
 }
 
@@ -136,6 +180,9 @@ form.addEventListener('input', e => {
   save();
   if (e.target.name === 'url') syncWriteUrl();
   if (['colour', 'finish', 'view'].includes(e.target.name)) { ask({ type: 'look', look: readLook() }).then(show); return; }
+  // The files have to match what is on screen, so downloads wait for the new check.
+  allowDownload(false); passed = null; latestBuild++;
+  clearTimeout(checkTimer); checkTimer = 0;
   clearTimeout(timer);
   timer = setTimeout(build, 120);
 });
@@ -165,11 +212,12 @@ function saveFile(name, data, type) {
 }
 let lastFiles = null;
 async function files() {
-  statusEl.textContent = 'Running the manufacturing check…';
+  if (!passed) return null;
+  statusEl.textContent = 'Making the files…';
   const name = `${slug()}-nfc-card`;
-  const result = await ask({ type: 'files', name });
+  const result = await ask({ type: 'files', name, check: passed });
   if (result.type === 'error') { statusEl.textContent = `Could not make the files: ${result.message}`; return null; }
-  statusEl.textContent = result.check.ok ? 'Manufacturing check passed. Files saved.' : `Check found ${result.check.issues.length} thing${result.check.issues.length > 1 ? 's' : ''} to look at: ${result.check.issues.join('; ')}.`;
+  statusEl.textContent = result.check.ok ? 'Files saved. The manufacturing check passed.' : 'Files saved, with the warnings below. They are also in the order notes.';
   lastFiles = { ...result, name };
   return lastFiles;
 }
@@ -191,7 +239,7 @@ const readBtn = document.getElementById('nfc-read');
 const cancelBtn = document.getElementById('nfc-cancel');
 const supportEl = document.getElementById('nfc-support');
 let writeTouched = false;
-function syncWriteUrl() { if (!writeTouched) writeUrl.value = form.elements.url.value.trim(); }
+function syncWriteUrl() { if (!writeTouched) writeUrl.value = cardLink(form.elements.url.value) || form.elements.url.value.trim(); }
 writeUrl.addEventListener('input', () => { writeTouched = true; });
 syncWriteUrl();
 

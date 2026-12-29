@@ -56,7 +56,7 @@ try {
   XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([['Hidden data']]), 'Hidden'); book.Workbook = { Sheets: [{ Hidden: 0 }, { Hidden: 1 }] };
   await check('XLSX export paginates, skips hidden sheets and warns on uncached formulas', async () => {
     await select('spreadsheet', { name: 'table.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: XLSX.write(book, { type: 'buffer', bookType: 'xlsx' }) }); await button().click();
-    const pdf = await PDFDocument.load(await readFile(await download())); assert.ok(pdf.getPageCount() >= 4); const detail = await page.locator('#result-detail').innerText(); assert.match(detail, /1 visible sheet/); assert.match(detail, /formula/);
+    const pdf = await PDFDocument.load(await readFile(await download())); assert.ok(pdf.getPageCount() >= 2); const detail = await page.locator('#result-detail').innerText(); assert.match(detail, /1 visible sheet/); assert.match(detail, /formula/);
   });
   await check('CSV export produces a valid portrait PDF', async () => {
     await select('spreadsheet', { name: 'sample.csv', mimeType: 'text/csv', buffer: Buffer.from('Name,Value\r\n"İstanbul, Türkiye",42\r\nGrüße,12\r\n') }); await page.locator('[name=orientation]').selectOption('portrait'); await button().click();

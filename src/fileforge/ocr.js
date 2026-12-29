@@ -163,7 +163,7 @@ $('#ocr-searchable').addEventListener('click', async () => {
   try {
     const { makeSearchable } = await import('./recipe-run.js');
     const { blob } = await makeSearchable(selected, layers, controller.signal), url = URL.createObjectURL(blob);
-    const link = document.createElement('a'); link.href = url; link.download = resultName(selected.name, 'pdf').replace(/-fileforge\.pdf$/, '-searchable.pdf'); link.click();
+    const link = document.createElement('a'); link.href = url; link.download = resultName(selected.name, 'pdf', 'searchable', true); link.click();
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
     report('Your searchable PDF is ready in the download. Pages that already had text are unchanged.');
   } catch (error) { report(error.message || 'The searchable PDF could not be created.', undefined, true); }

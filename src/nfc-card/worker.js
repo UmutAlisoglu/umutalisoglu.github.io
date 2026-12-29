@@ -39,8 +39,10 @@ self.onmessage = async ({ data }) => {
     } else if (type === 'look') {
       look = { ...look, ...data.look };
       if (card) self.postMessage({ id, type, ...render() });
+    } else if (type === 'check') {
+      self.postMessage({ id, type, check: checkCard(buildCard(faces, data.options)) });
     } else if (type === 'files') {
-      const check = checkCard(card);
+      const check = data.check || checkCard(card);
       const files = fabricationFiles(card, { name: data.name, colour: look.colour, finish: look.finish, check });
       const gerbers = Object.fromEntries(Object.entries(files).filter(([k]) => !/\.csv$/.test(k)).map(([k, v]) => [k, strToU8(v)]));
       const zip = zipSync({ ...gerbers }, { level: 6 });

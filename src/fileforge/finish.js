@@ -55,10 +55,11 @@ run.addEventListener('click', () => {
     stop();
     if (data.type === 'error') { report(data.message, true); return; }
     if (!(data.blob instanceof Blob) || !data.blob.size) { report('No result was produced. Try another file.', true); return; }
-    const name = resultName(selected.name, data.extension).replace(/(\.[^.]+)$/, `-${kind === 'metadata' ? 'clean' : kind === 'split' ? 'pages' : kind === 'compress' ? data.suffix || 'checked' : 'converted'}$1`);
+    const name = resultName(selected.name, data.extension, { metadata: 'clean', split: 'pages', compress: data.suffix || 'checked' }[kind] || 'converted');
     url = URL.createObjectURL(data.blob); $('#finish-download').href = url; $('#finish-download').download = name;
-    $('#finish-detail').textContent = `${formatBytes(selected.size)} → ${formatBytes(data.blob.size)}. ${data.detail}`;
-    $('#finish-result').hidden = false; report('Your result is ready.');
+    $('#finish-detail').textContent = data.unchanged ? data.detail : `${formatBytes(selected.size)} → ${formatBytes(data.blob.size)}. ${data.detail}`;
+    $('#finish-result h3').textContent = data.heading || 'Your result is ready.'; $('#finish-download').textContent = data.unchanged ? 'Download original ↓' : 'Download ↓';
+    $('#finish-result').hidden = false; report(data.heading || 'Your result is ready.');
     publishToolResult({ blob: data.blob, name, detail: data.detail });
   };
   worker.onerror = () => { if (worker !== current) return; stop(); report('The local engine could not finish. Try a smaller file or another browser.', true); };

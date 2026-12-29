@@ -7,7 +7,7 @@ import '@fontsource/inter/700.css';
 import '@fontsource/inter/800.css';
 import '@fontsource/lora/600.css';
 import '@fontsource/jetbrains-mono/700.css';
-import {
+import { backdrop,
   finishes, finishIds, defaultLevelFinishes, boardGeometry, luminance, adjustTone,
   quantize, removeSlivers, despeckle, buildLayers, fabricationFiles, orderNotes, checkRules,
   fabricationProfiles, fabricationRules, ruleWarnings, FAB_ADJUSTED, FAB_CLIPPED,
@@ -417,11 +417,24 @@ function start(root) {
     download.disabled = true;
     timer = setTimeout(process, mode === 'crop' ? 350 : 60);
   }
+  /** Light logos on a transparent background get a dark backdrop, or they would vanish on white. */
+  const backdrops = new WeakMap();
+  function paper(side) {
+    if (side.sample || side.template) return '#fff';
+    if (!backdrops.has(side.source)) {
+      const probe = document.createElement('canvas'), fit = Math.min(1, 256 / Math.max(side.source.width, side.source.height));
+      probe.width = Math.max(1, Math.round(side.source.width * fit)); probe.height = Math.max(1, Math.round(side.source.height * fit));
+      const context = probe.getContext('2d', { willReadFrequently: true });
+      context.drawImage(side.source, 0, 0, probe.width, probe.height);
+      backdrops.set(side.source, backdrop(context.getImageData(0, 0, probe.width, probe.height).data) ? '#fff' : '#000');
+    }
+    return backdrops.get(side.source);
+  }
   /** Turns one side into tone levels on a grid of `pixel` mm; cleanup sizes stay in millimetres. */
   function rasterize(side, geometry, pixel, cleanupPixel = pixel) {
     const gw = Math.ceil(geometry.width / pixel), gh = Math.ceil(geometry.height / pixel);
     work.width = gw; work.height = gh;
-    workContext.fillStyle = '#fff'; workContext.fillRect(0, 0, gw, gh);
+    workContext.fillStyle = paper(side); workContext.fillRect(0, 0, gw, gh);
     const rect = imageRect(side, gw, gh);
     workContext.imageSmoothingQuality = 'high';
     workContext.drawImage(side.source, rect.x, rect.y, rect.w, rect.h);
@@ -978,6 +991,11 @@ function start(root) {
   // ---- Report and files ----
   function reportPreflight(shared) {
     const issues = sideIds.flatMap(id => ruleWarnings(results[id].rules).map(issue => `${sideLabels[id]} · ${issue}`));
+    // An image that turns into one flat finish leaves nothing to see on the board.
+    for (const id of [...sideIds].reverse()) {
+      const side = sides[id];
+      if (side.source && new Set([...results[id].layers.finish].filter(value => value !== 255)).size < 2) issues.unshift(`${sideLabels[id]} · Your image comes out as one flat colour, so this side has no visible artwork. Try another Look, or Swap light and dark.`);
+    }
     const mountingIssue = geometryNow.mountingIssue;
     if (mountingIssue) issues.unshift(mountingIssue.message);
     const { limits } = shared;

@@ -2,6 +2,7 @@ import { PDFDocument, PDFName, PDFRawStream, PDFNumber, PDFDict, PDFArray, PDFRe
 import { minifyContent, deflate, inflate } from './pdf-streams.js';
 import { pageSelection } from './advanced-shared.js';
 import { stripMetadata, jpegOrientation } from './metadata.js';
+import { decodeSamples, encodeGrayJPEG, imageKind, jpegBytes, rgbaToGray, samplesToRGBA } from './pdf-photos.js';
 
 const name = PDFName.of;
 const fail = message => { throw new Error(message); };
@@ -87,7 +88,7 @@ async function compactStreams(doc) {
   return compacted;
 }
 async function compress(file, options) {
-  const doc = await loadPDF(file); let changed = 0, skipped = 0, processed = 0;
+  const doc = await loadPDF(file); let changed = 0, skipped = 0, processed = 0, lossless = 0;
   const quality = Number(options.quality), edge = Number(options.edge);
   if (![0.5,0.7,0.85].includes(quality) || ![1200,1800,2400].includes(edge)) fail('Choose a supported quality and image size.');
   const entries = [...doc.context.enumerateIndirectObjects()];
@@ -99,26 +100,38 @@ async function compress(file, options) {
   let totalPixels = 0;
   for (const [ref, object] of entries) {
     if (!(object instanceof PDFRawStream) || String(object.dict.get(name('Subtype'))) !== '/Image') continue;
-    const d = object.dict, color = String(d.get(name('ColorSpace'))), w = d.get(name('Width')), h = d.get(name('Height'));
+    const d = object.dict, w = d.get(name('Width')), h = d.get(name('Height'));
+    // The mask of a transparent picture is a separate image with its own size and stays as it is.
+    const kind = masks.has(String(ref)) ? null : imageKind(doc.context, d, object.contents);
+    if (!kind || !(w instanceof PDFNumber) || !(h instanceof PDFNumber) || w.asNumber()*h.asNumber() > 40e6) { skipped++; continue; }
+    const width = w.asNumber(), height = h.asNumber(), jpeg = kind.format === 'jpeg' ? await jpegBytes(object) : null;
     // PDF image placement controls rotation, whereas browser JPEG decoding may
     // also apply EXIF rotation. Leave those images untouched to avoid rotating twice.
-    if (jpegOrientation(object.contents) !== 1) { skipped++; continue; }
-    if (String(d.get(name('Filter'))) !== '/DCTDecode' || color !== '/DeviceRGB' || String(d.get(name('BitsPerComponent'))) !== '8' || ['SMask','Mask','Decode','DecodeParms','ImageMask','Alternates'].some(key => d.has(name(key))) || masks.has(String(ref)) || !(w instanceof PDFNumber) || !(h instanceof PDFNumber) || w.asNumber()*h.asNumber() > 24e6) { skipped++; continue; }
-    totalPixels += w.asNumber()*h.asNumber();
+    if (jpeg && jpegOrientation(jpeg) !== 1) { skipped++; continue; }
+    // Small lossless pictures are usually icons and logos, which JPEG would smudge.
+    if (!jpeg && width * height < 250_000) { skipped++; continue; }
+    totalPixels += width * height;
     if (++processed > 400 || totalPixels > 600e6) { skipped++; continue; }
-    report(`Optimizing JPEG image ${processed}…`);
+    report(`Optimizing image ${processed}…`);
     let bitmap;
     try {
-      bitmap = await createImageBitmap(new Blob([object.contents], { type: 'image/jpeg' }), { colorSpaceConversion: 'none' });
-      if (bitmap.width !== w.asNumber() || bitmap.height !== h.asNumber()) { skipped++; continue; }
-      const scale = Math.min(1, edge / Math.max(bitmap.width, bitmap.height));
-      const canvas = new OffscreenCanvas(Math.max(1, Math.round(bitmap.width*scale)), Math.max(1, Math.round(bitmap.height*scale)));
+      bitmap = jpeg ? await createImageBitmap(new Blob([jpeg], { type: 'image/jpeg' }), { colorSpaceConversion: 'none' })
+        : await createImageBitmap(new ImageData(samplesToRGBA(await decodeSamples(object, width, height, kind.channels, inflate), kind.channels), width, height));
+      if (bitmap.width !== width || bitmap.height !== height) { skipped++; continue; }
+      const scale = Math.min(1, edge / Math.max(width, height));
+      const canvas = new OffscreenCanvas(Math.max(1, Math.round(width*scale)), Math.max(1, Math.round(height*scale)));
       try {
-        canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-        const bytes = new Uint8Array(await (await canvas.convertToBlob({ type: 'image/jpeg', quality })).arrayBuffer());
-        if (bytes.length >= object.contents.length) continue;
+        const context = canvas.getContext('2d');
+        context.imageSmoothingQuality = 'high'; context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        // Greyscale stays greyscale, so the picture keeps its own colour profile.
+        const bytes = kind.channels === 1
+          ? encodeGrayJPEG(rgbaToGray(context.getImageData(0, 0, canvas.width, canvas.height).data), canvas.width, canvas.height, quality)
+          : new Uint8Array(await (await canvas.convertToBlob({ type: 'image/jpeg', quality })).arrayBuffer());
+        // Screenshots and drawings already pack well without loss. Only trade that for JPEG when it clearly pays off.
+        if (bytes.length >= object.contents.length * (jpeg ? .97 : .5)) { if (!jpeg) lossless++; continue; }
         const replacement = new PDFDict(new Map(), doc.context);
-        for (const [key, value] of d.entries()) replacement.set(key, value);
+        for (const [key, value] of d.entries()) if (String(key) !== '/DecodeParms') replacement.set(key, value);
+        replacement.set(name('Filter'), name('DCTDecode'));
         replacement.set(name('Width'), PDFNumber.of(canvas.width)); replacement.set(name('Height'), PDFNumber.of(canvas.height));
         replacement.set(name('Length'), PDFNumber.of(bytes.length));
         doc.context.assign(ref, PDFRawStream.of(replacement, bytes)); changed++;
@@ -128,8 +141,11 @@ async function compress(file, options) {
   const streams = await compactStreams(doc);
   report('Writing the compressed PDF…');
   const bytes = await doc.save({ useObjectStreams: true });
-  const smaller = bytes.length < file.size;
-  return { suffix: smaller ? 'compressed' : 'original', blob: smaller ? new Blob([bytes], { type: 'application/pdf' }) : file, extension: 'pdf', detail: smaller ? [`${Math.round((1-bytes.length/file.size)*100)}% smaller`, changed && `${changed} JPEG images optimized`, streams && `${streams} drawing and data streams compacted`, skipped && `${skipped} other images kept`].filter(Boolean).join(' · ') + '. Selectable text retained. Review the result before sharing.' : 'This PDF is already compact. Its images and drawings could not be made smaller, so the download contains the original PDF.' };
+  // Under 3% isn't worth a second copy, so say so and hand back the original.
+  const smaller = bytes.length < file.size * .97, kept = skipped + lossless;
+  return smaller
+    ? { suffix: 'compressed', blob: new Blob([bytes], { type: 'application/pdf' }), extension: 'pdf', detail: `${[`${Math.round((1-bytes.length/file.size)*100)}% smaller`, changed && `${changed} image${changed === 1 ? '' : 's'} optimized`, streams && `${streams} drawing and data stream${streams === 1 ? '' : 's'} compacted`, kept && `${kept} other image${kept === 1 ? '' : 's'} kept`].filter(Boolean).join(' · ')}. Selectable text retained. Review the result before sharing.` }
+    : { suffix: 'original', unchanged: true, heading: 'This PDF didn’t get smaller.', blob: file, extension: 'pdf', detail: `${kept && !changed ? 'Its images use a format this tool can’t shrink, or are already compact.' : 'It is already compact.'} You don’t need a new copy: the download is your original file.${options.edge === '1200' && options.quality === '0.5' ? '' : ' You can also try a smaller image size and lower quality.'}` };
 }
 self.onmessage = async ({ data: { kind, file, options } }) => {
   try {

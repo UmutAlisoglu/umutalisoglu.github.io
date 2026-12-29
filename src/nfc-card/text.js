@@ -16,6 +16,11 @@ export class Face {
     return { font: this.fonts[0], glyph: this.fonts[0].charToGlyph(char) };
   }
 
+  /** Characters of txt that none of the fonts can draw. */
+  missing(txt) {
+    return [...new Set(Array.from(txt).filter(char => char.trim() && !this.fonts.some(font => font.charToGlyph(char)?.index)))];
+  }
+
   /** Contours of one glyph in em units (1 = font size), y up, flattened finely enough for `size` mm. */
   contours(font, glyph, size) {
     const tol = 0.004 / size; // 4 µm on the board

@@ -180,7 +180,7 @@ async function removeBackground(job) {
 async function exportBackground(job) {
   report('Preparing your full-resolution PNG download…');
   const blob = await backgroundEditor.exportPNG(job.controller.signal);
-  return { blob, preview: blob, name: resultName(selected.name, 'png'), detail: `${bitmap.width} × ${bitmap.height}px · ${backgroundEditor.background ? `${backgroundEditor.background} background` : 'transparent background'} · original image unchanged` };
+  return { blob, preview: blob, name: resultName(selected.name, 'png', backgroundEditor.background ? 'new-background' : 'no-background', true), detail: `${bitmap.width} × ${bitmap.height}px · ${backgroundEditor.background ? `${backgroundEditor.background} background` : 'transparent background'} · original image unchanged` };
 }
 
 async function cropImage(job) {
@@ -194,7 +194,7 @@ async function cropImage(job) {
     context.drawImage(bitmap, rect.x, rect.y, rect.width, rect.height, 0, 0, rect.width, rect.height);
     report('Exporting your crop…');
     const blob = await encode(canvas, type); job.controller.signal.throwIfAborted();
-    return { blob, preview: blob, name: resultName(selected.name, format), detail: `${rect.width} × ${rect.height}px · source metadata removed${format === 'jpg' ? ' · transparent areas use white' : ''}.` };
+    return { blob, preview: blob, name: resultName(selected.name, format, 'cropped', true), detail: `${rect.width} × ${rect.height}px · source metadata removed${format === 'jpg' ? ' · transparent areas use white' : ''}.` };
   } finally { releaseCanvas(canvas); }
 }
 

@@ -46,9 +46,9 @@ self.onmessage = async ({ data: { files, options } }) => {
     }
     postMessage({ type: 'progress', message: 'Preparing your download…', progress: 95 });
     let result;
-    if (pdf) result = { bytes: await pdf.save(), type: 'application/pdf', name: files.length === 1 ? resultName(files[0].name, 'pdf') : 'images-fileforge.pdf', detail: `${files.length} A4 page(s), in your image order. Transparent areas use white.` };
+    if (pdf) result = { bytes: await pdf.save(), type: 'application/pdf', name: files.length === 1 ? resultName(files[0].name, 'pdf') : 'images.pdf', detail: `${files.length} A4 page(s), in your image order. Transparent areas use white.` };
     else if (files.length === 1) result = { bytes: entries[names[0]], type: { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }[format], name: names[0], detail: `${dimensions}. Source metadata removed.` };
-    else result = { bytes: zipSync(entries, { level: 0 }), type: 'application/zip', name: 'images-fileforge.zip', detail: `${files.length} ${format.toUpperCase()} images. Source metadata removed. Duplicate names kept distinct.` };
+    else result = { bytes: zipSync(entries, { level: 0 }), type: 'application/zip', name: 'images.zip', detail: `${files.length} ${format.toUpperCase()} images. Source metadata removed. Duplicate names kept distinct.` };
     postMessage({ type: 'result', result: { ...result, bytes: result.bytes.buffer } }, [result.bytes.buffer]);
   } catch (error) { postMessage({ type: 'error', message: error.message || 'The images could not be converted. Try a smaller batch.' }); }
 };

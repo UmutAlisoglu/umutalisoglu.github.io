@@ -158,7 +158,7 @@ async function exportScan() {
     }
     job.controller.signal.throwIfAborted(); if (job.revision !== revision) return;
     if (blob.size > 40_000_000) throw new Error('The exported file exceeds 40 MB. Try JPG for a smaller scan.');
-    const name = resultName(selected.name, format); downloadURL = URL.createObjectURL(blob);
+    const name = resultName(selected.name, format, 'scan'); downloadURL = URL.createObjectURL(blob);
     $('#scanner-download').href = downloadURL; $('#scanner-download').download = name; $('#scanner-download').hidden = false;
     publishToolResult({ blob, name, detail: `${previewDetail}${format === 'pdf' ? ' · image-only PDF' : ''}` });
     report(`${format.toUpperCase()} ready · ${formatBytes(blob.size)}. Download it, or continue in the workspace.`);
