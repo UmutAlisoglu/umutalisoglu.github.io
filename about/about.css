@@ -1,0 +1,66 @@
+/* About page. Same look as the home menu: big condensed names, flat project colours from edge to edge.
+   Colours, --edge, header and footer come from src/site/menu.css. */
+.about { --big: 'Saira Extra Condensed', Impact, sans-serif; --gap: clamp(40px, 6.4vh, 68px); display: block; overflow-x: clip; }
+.about > section { padding-inline: var(--edge); }
+.about :is(p, ul) { margin: 0; padding: 0; list-style: none; }
+.about img { display: block; height: auto; }
+.about a { color: var(--ink); text-decoration: underline 1px var(--mark); text-underline-offset: 5px; }
+.about a:hover { text-decoration-thickness: 2px; }
+html body.menu-look .about h2 { margin: 0; font: 700 clamp(36px, 3.6vw, 56px)/1 var(--big) !important; color: #fff; }
+
+.about-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, 320px); align-items: center; gap: clamp(28px, 6vw, 110px); padding-block: clamp(20px, 4vh, 48px) var(--gap); }
+html body.menu-look .about-hero h1 { max-width: 10em; margin: 0; font: 700 clamp(50px, 7.4vw, 124px)/.94 var(--big) !important; letter-spacing: 0; color: #fff; }
+.about-hero p { max-width: 38em; margin-top: 24px; font-size: 18px; line-height: 1.55; color: var(--ink); }
+.about-hero img { width: 100%; border-radius: 6px; }
+.about-hero .about-links { display: flex; flex-wrap: wrap; gap: 4px 28px; margin-top: 12px; }
+.about-links a { padding-block: 8px; }
+
+.about-why.about-why { padding-inline: 0; }
+.about-why-text { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 0 0 32px; }
+.about-why-text > * { padding-inline: var(--edge) !important; }
+.about-why-text p { font-size: clamp(18px, 1.45vw, 22px); line-height: 1.45; color: var(--ink); }
+/* What annoyed me, crossed out, and the fix below it. Each pair sits on the colour of its project. */
+.fixes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.fixes li { padding: clamp(22px, 3.4vh, 34px) var(--edge); background: var(--tone); }
+.fixes p { margin-top: 10px; font-size: 18px; line-height: 1.5; color: var(--ink); }
+.fixes .annoyed { margin: 0; font: 700 clamp(34px, 3.7vw, 62px)/1.05 var(--big); color: rgba(255, 255, 255, .72); }
+.fixes s { text-decoration: none; background: linear-gradient(var(--mark), var(--mark)) 0 58% / 100% .075em no-repeat; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.fix-files { --tone: #1c2f50; --mark: #a9c5f3; }
+.fix-repodock { --tone: #173c37; --mark: #98d5be; }
+.fix-game { --tone: #1b2927; --mark: #e3cf96; }
+.fix-boards { --tone: #0f3b4c; --mark: #f2b98c; }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .fixes s { animation: cross-out linear both; animation-timeline: view(); animation-range: entry 100% cover 40%; }
+  }
+}
+@keyframes cross-out { from { background-size: 0 .075em; } }
+
+.about-bench { padding-block: var(--gap); }
+.bench-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px clamp(24px, 3vw, 48px); margin-top: 22px; }
+.bench-grid :is(a, p) { font-size: 17px; line-height: 1.45; color: var(--secondary); text-decoration: none; }
+.bench-grid img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; }
+.bench-grid span { display: block; margin-top: 12px; }
+.bench-grid b { display: block; font-weight: 400; font-size: 15px; color: var(--mark); }
+html body.menu-look .about strong { display: block; margin: 0; font: 600 21px/1.35 var(--sans) !important; color: var(--ink); }
+.bench-grid a:hover strong { text-decoration: underline 2px var(--mark); text-underline-offset: 5px; }
+.bench-grid div p { padding-block: 18px; border-top: 1px solid var(--line-strong); }
+
+.about-end { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 28px; padding-block: 34px; background: rgba(6, 12, 16, .42); }
+.about-end .goethe { flex: 1 1 15em; font-size: 20px; line-height: 1.45; color: var(--ink); }
+.about-end div { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; }
+.about-mail.about-mail { padding: 12px 20px; border-radius: 6px; background: var(--mark); font-weight: 600; font-size: 17px; color: #10191d; text-decoration: none; }
+.about-mail:hover { background: #fff; }
+
+@media (max-width: 760px) {
+  .about-hero { grid-template-columns: minmax(0, 1fr) 104px; align-items: start; gap: 0 18px; padding-top: 16px; }
+  .about-hero > div { display: contents; }
+  .about-hero h1 { grid-column: 1; }
+  .about-hero img { grid-area: 1 / 2; margin-top: 6px; }
+  .about-hero p { grid-column: 1 / -1; margin-top: 18px; font-size: 17px; }
+  .about-why-text { grid-template-columns: minmax(0, 1fr); gap: 12px; padding-bottom: 26px; }
+  .fixes, .bench-grid { grid-template-columns: minmax(0, 1fr); }
+  .fixes li { padding-block: 20px; }
+  .fixes p { margin-top: 6px; font-size: 17px; }
+  .bench-grid div p:last-child { padding-bottom: 0; }
+}

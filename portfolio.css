@@ -70,8 +70,8 @@
 
 body.home-page .after { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px clamp(40px, 7vw, 120px); width: calc(100% - 2 * var(--edge)); max-width: none; padding: clamp(56px, 9vh, 104px) 0 0; }
 .after p { max-width: 34em; margin: 0; font-size: 17px; line-height: 1.6; color: var(--secondary); }
-.after a { color: var(--ink); text-decoration: underline 1px var(--mark); text-underline-offset: 5px; }
-.after a:hover { text-decoration-thickness: 2px; }
+.bench li a, .after a { color: var(--ink); text-decoration: underline 1px var(--mark); text-underline-offset: 5px; }
+.bench li a:hover, .after a:hover { text-decoration-thickness: 2px; }
 .after .links { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 16px; }
 
 @media (max-width: 1180px) and (min-width: 861px) {
