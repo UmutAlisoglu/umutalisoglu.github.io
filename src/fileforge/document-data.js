@@ -1,5 +1,19 @@
+// Excel writes semicolons where the comma is the decimal separator (German, Turkish, French…), and
+// copied cells are separated by tabs. The header row decides; Excel's own "sep=;" line wins.
+export function csvDelimiter(text) {
+  const counts = { ',': 0, ';': 0, '\t': 0 }; let quoted = false;
+  for (const char of text) {
+    if (char === '"') quoted = !quoted;
+    else if (!quoted && (char === '\n' || char === '\r')) break;
+    else if (!quoted && char in counts) counts[char]++;
+  }
+  return Object.keys(counts).reduce((best, char) => counts[char] > counts[best] ? char : best, ',');
+}
 export function parseCSV(input) {
-  const text = String(input).replace(/^\uFEFF/, '');
+  let text = String(input).replace(/^\uFEFF/, '');
+  const declared = text.match(/^sep=([,;\t])(?:\r\n|\r|\n)/i);
+  if (declared) text = text.slice(declared[0].length);
+  const delimiter = declared ? declared[1] : csvDelimiter(text);
   const rows = []; let row = [], field = '', quoted = false, closed = false;
   function cell() { row.push(field); field = ''; closed = false; if (row.length > 100) throw new Error('Use at most 100 columns.'); }
   function line() { cell(); rows.push(row); row = []; if (rows.length > 10001) throw new Error('Use at most 10,000 data rows.'); }
@@ -12,7 +26,7 @@ export function parseCSV(input) {
     } else if (char === '"') {
       if (field || closed) throw new Error('A CSV quote is out of place. Quote the entire cell and double any quotes inside it.');
       quoted = true;
-    } else if (char === ',') cell();
+    } else if (char === delimiter) cell();
     else if (char === '\r' || char === '\n') { if (char === '\r' && text[i + 1] === '\n') i++; line(); }
     else { if (closed) throw new Error('Unexpected text after a closing CSV quote.'); field += char; }
   }

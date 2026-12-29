@@ -152,7 +152,7 @@ for (const button of root.querySelectorAll('[data-show]')) {
 $('[data-goto-preview]')?.addEventListener('click', () => $('.pcb-output').scrollIntoView({ behavior: 'smooth', block: 'start' }));
 
 // ------------------------------------------------------------ downloads
-const slug = () => (readForm().first + '-' + readForm().last).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'nfc';
+const slug = () => (readForm().first + '-' + readForm().last).toLowerCase().replaceAll('ı', 'i').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'nfc';
 function saveFile(name, data, type) {
   const url = URL.createObjectURL(new Blob([data], { type }));
   const a = document.createElement('a');

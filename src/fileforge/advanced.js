@@ -1,4 +1,4 @@
-import { formatBytes, resultName } from './shared.js';
+import { formatBytes, openPhoto, resultName } from './shared.js';
 import { cropBounds, scaledSize } from './advanced-shared.js';
 import { createBackgroundEditor } from './background-editor.js';
 import { configureToolBridge, publishToolResult, publishToolSelection, invalidateToolResult } from './workspace-bridge.js';
@@ -11,7 +11,7 @@ if (kind === 'pdfimages' && ['png', 'jpg'].includes(requestedFormat)) $('#pdf-fo
 const workspace = $('#advanced-workspace');
 const input = $('#advanced-input'), drop = $('#advanced-drop');
 const settings = $('#advanced-options'), run = $('#advanced-run'), cancel = $('#advanced-cancel');
-const limits = { background: 12_000_000, trace: 40_000_000, crop: 40_000_000 };
+const limits = { background: null, trace: 40_000_000, crop: 40_000_000 };
 const imageExtensions = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp'];
 let selected = null, bitmap = null, sourceURL = null, outputURLs = [], active = null, loading = false, revision = 0;
 let crop = null, drag = null;
@@ -85,14 +85,16 @@ async function selectFiles(files) {
     report(!file.size ? 'This file is empty.' : file.size > limit ? `Choose a file under ${formatBytes(limit)}. Your current selection has been kept.` : kind === 'pdfimages' ? 'Choose a PDF file.' : 'Choose a JPG, PNG, WebP, GIF or BMP image.', true); return;
   }
   loading = true; setBusy(); const current = ++revision;
-  let nextBitmap, preview;
+  let nextBitmap, preview, reduced = false;
   try {
     report(kind === 'pdfimages' ? 'Preparing your PDF selection…' : 'Opening the image on your device…');
     if (kind !== 'pdfimages') {
       if (typeof createImageBitmap !== 'function') throw new Error('This tool needs a recent browser with image support. Update your browser and try again.');
-      try { nextBitmap = await createImageBitmap(file); }
-      catch { throw new Error('This image could not be read. Choose a valid JPG, PNG or WebP file.'); }
-      if (nextBitmap.width * nextBitmap.height > limits[kind]) throw new Error(`Choose an image below ${limits[kind] / 1_000_000} megapixels. Resize it in Image converter first.`);
+      if (limits[kind]) {
+        try { nextBitmap = await createImageBitmap(file); }
+        catch { throw new Error('This image could not be read. Choose a valid JPG, PNG or WebP file.'); }
+      } else ({ bitmap: nextBitmap, reduced } = await openPhoto(file));
+      if (limits[kind] && nextBitmap.width * nextBitmap.height > limits[kind]) throw new Error(`Choose an image below ${limits[kind] / 1_000_000} megapixels. Resize it in Image converter first.`);
       const previewSize = scaledSize(nextBitmap.width, nextBitmap.height, 1200);
       const { canvas, context } = canvasOf(previewSize.width, previewSize.height);
       try {
@@ -104,7 +106,7 @@ async function selectFiles(files) {
     clearOutput(); releaseSource(); selected = file;
     publishToolSelection([file]);
     bitmap = nextBitmap; nextBitmap = null;
-    $('#advanced-filename').textContent = `${file.name} · ${formatBytes(file.size)}${bitmap ? ` · ${bitmap.width} × ${bitmap.height}px` : ''}`;
+    $('#advanced-filename').textContent = `${file.name} · ${formatBytes(file.size)}${bitmap ? ` · ${bitmap.width} × ${bitmap.height}px${reduced ? ' (reduced to 12 MP)' : ''}` : ''}`;
     $('#advanced-clear').hidden = false;
     if (bitmap) {
       // Use the decoded first frame for both previews and exports, including animated inputs.

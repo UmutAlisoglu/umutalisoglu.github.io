@@ -1,4 +1,4 @@
-import { formatBytes, resultName } from './shared.js';
+import { formatBytes, openPhoto, resultName } from './shared.js';
 import { scaledSize } from './advanced-shared.js';
 import { configureToolBridge, publishToolResult, publishToolSelection, invalidateToolResult } from './workspace-bridge.js';
 import './ocr.css';
@@ -56,13 +56,12 @@ async function selectFiles(files) {
     report(!file.size ? 'This file is empty.' : file.size > limit ? `Choose a file under ${formatBytes(limit)}.` : 'Choose a JPG, PNG, WebP, GIF, BMP or PDF file.', undefined, true); return;
   }
   loading = true; updateBusy(); const current = ++revision;
-  let nextBitmap, preview;
+  let nextBitmap, preview, reduced = false;
   try {
     report(isPDF ? 'Preparing your PDF selection…' : 'Opening your image locally…');
     if (!isPDF) {
       if (typeof createImageBitmap !== 'function') throw new Error('Use a recent browser with image support to read this file.');
-      try { nextBitmap = await createImageBitmap(file); } catch { throw new Error('This image could not be decoded. Choose a valid image file.'); }
-      if (nextBitmap.width * nextBitmap.height > 12_000_000) throw new Error('Choose an image below 12 megapixels. Resize it with Image converter first.');
+      ({ bitmap: nextBitmap, reduced } = await openPhoto(file));
       const size = scaledSize(nextBitmap.width, nextBitmap.height, 1000);
       const canvas = document.createElement('canvas'); canvas.width = size.width; canvas.height = size.height;
       try { const context = canvas.getContext('2d'); context.fillStyle = '#fff'; context.fillRect(0, 0, size.width, size.height); context.drawImage(nextBitmap, 0, 0, size.width, size.height); preview = await encode(canvas); }
@@ -70,7 +69,7 @@ async function selectFiles(files) {
     }
     if (current !== revision) return;
     releaseSource(); clearOutput(); selected = file; bitmap = nextBitmap; nextBitmap = null;
-    const dimensions = bitmap ? `${bitmap.width} × ${bitmap.height}px` : 'Scanned or regular PDF';
+    const dimensions = bitmap ? `${bitmap.width} × ${bitmap.height}px${reduced ? ' (reduced to 12 MP)' : ''}` : 'Scanned or regular PDF';
     $('#ocr-filename').textContent = `${file.name} · ${formatBytes(file.size)}`;
     $('#ocr-source-label').textContent = dimensions; $('#ocr-source-card').hidden = false;
     $('#ocr-clear').hidden = false; $('#ocr-pdf-pages-label').hidden = !isPDF;

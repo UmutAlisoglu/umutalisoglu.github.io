@@ -1,7 +1,8 @@
 import { PDFDocument, degrees, rgb } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import * as XLSX from 'xlsx';
-import { columnGroups, resultName } from './shared.js';
+import { cellText } from './cell-text.js';
+import { columnGroups, decodeTextFile, resultName } from './shared.js';
 
 const ink = rgb(0.14, 0.14, 0.18), muted = rgb(0.40, 0.39, 0.46);
 const purple = rgb(0.38, 0.27, 0.91), wash = rgb(0.95, 0.94, 0.98);
@@ -61,8 +62,12 @@ function wrap(text, font, size, width, maxLines = 24) {
 async function spreadsheet(files, options) {
   status('Reading your spreadsheet…', 8);
   let workbook;
-  try { workbook = XLSX.read(new Uint8Array(files[0].bytes), { type: 'array', cellFormula: true, cellText: true, codepage: 65001 }); }
-  catch { throw new Error('This spreadsheet could not be opened. Choose a valid XLSX or UTF-8 CSV file.'); }
+  try {
+    const bytes = new Uint8Array(files[0].bytes);
+    // CSV cells stay exactly as written, so 1,50 and 01067 aren't reinterpreted as numbers.
+    if (/\.csv$/i.test(files[0].name)) workbook = XLSX.read(decodeTextFile(bytes).text.replace(/^\uFEFF/, ''), { type: 'string', raw: true });
+    else workbook = XLSX.read(bytes, { type: 'array', cellFormula: true, cellText: true, cellNF: true, sheetStubs: true });
+  } catch { throw new Error('This spreadsheet could not be opened. Choose a valid XLSX or CSV file.'); }
   const document = await PDFDocument.create();
   document.registerFontkit(fontkit);
   const fontResponse = await fetch(new URL('/fonts/NotoSans-Regular.ttf', self.location.origin));
@@ -92,8 +97,8 @@ async function spreadsheet(files, options) {
       const cells = [];
       for (let column = range.s.c; column <= range.e.c; column++) {
         const cell = sheet[XLSX.utils.encode_cell({ r: row, c: column })];
-        if (cell?.f && cell.v == null) { formulaWarning = true; cells.push(clean(`=${cell.f}`)); }
-        else cells.push(clean(cell ? XLSX.utils.format_cell(cell) : ''));
+        if (cell?.f && (cell.v == null || cell.t === 'z')) { formulaWarning = true; cells.push(clean(`=${cell.f}`)); }
+        else cells.push(clean(cellText(cell, XLSX, !!workbook.Workbook?.WBProps?.date1904)));
       }
       rows.push(cells);
     }

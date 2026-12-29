@@ -1,5 +1,5 @@
 import { configureToolBridge, publishToolSelection, publishToolBusy, publishToolResult, invalidateToolResult } from './workspace-bridge.js';
-import { formatBytes, resultName } from './shared.js';
+import { decodeTextFile, formatBytes, resultName } from './shared.js';
 import './documents.css';
 
 const $ = selector => document.querySelector(selector);
@@ -31,20 +31,20 @@ function clear() {
 }
 async function selectFiles(files) {
   if (working) return;
-  clear(); const current = sequence;
+  clear(); const current = sequence; let guessedEncoding = false;
   try {
     if (files.length !== 1 || !extensions.includes(files[0].name.split('.').pop().toLowerCase())) throw new Error(`Choose one ${extensions.map(extension => extension.toUpperCase()).join(' or ')} file.`);
     if (!files[0].size || files[0].size > limit) throw new Error(`Choose a non-empty file up to ${limit / 1e6} MB.`);
     const file = files[0];
     if (kind !== 'pdf-text') {
-      const text = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
+      const { text, guessed } = decodeTextFile(await file.arrayBuffer()); guessedEncoding = guessed;
       if (current !== sequence) return;
       if (text.length > $('#document-text').maxLength) throw new Error('The input contains too much text. Use a smaller file.');
       $('#document-text').value = text;
       if (kind === 'data') $('#document-settings [name=format]').value = file.name.toLowerCase().endsWith('.json') ? 'csv' : 'json';
     }
-    selected = file; publishToolSelection(files); $('#document-filename').textContent = `${file.name} · ${formatBytes(file.size)}`; report('Ready when you are.');
-  } catch (error) { if (current === sequence) report(error.message || 'Use a UTF-8 text file.', true); }
+    selected = file; publishToolSelection(files); $('#document-filename').textContent = `${file.name} · ${formatBytes(file.size)}`; report(guessedEncoding ? 'Ready. This file isn’t UTF-8, so check that special characters look right.' : 'Ready when you are.');
+  } catch (error) { if (current === sequence) report(error.message || 'This file could not be read.', true); }
   if (current === sequence) busy(false);
 }
 function publish(result) {

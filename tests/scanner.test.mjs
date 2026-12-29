@@ -14,7 +14,7 @@ test('crossed, concave, out-of-bounds and singular selections are rejected', () 
   assert.throws(() => validateQuad([{x:0,y:0},{x:9,y:0},{x:1,y:1},{x:0,y:9}], 10, 10), /clockwise/);
   assert.throws(() => validateQuad([{x:-1,y:0},...square.slice(1)], 10, 10), /inside/);
   assert.throws(() => validateQuad([{x:0,y:0},{x:3,y:0},{x:6,y:0},{x:9,y:0}], 10, 10), /clockwise/);
-  assert.throws(() => validateQuad(square, 4001, 3000), /12 megapixels/);
+  assert.throws(() => validateQuad(square, 4200, 3001), /12 megapixels/);
   assert.throws(() => quadHomography([{x:0,y:0},{x:0,y:0},{x:0,y:0},{x:0,y:1}]), /stable/);
 });
 test('identity scan retains exact real source pixels and transparent source flattens to white', () => {

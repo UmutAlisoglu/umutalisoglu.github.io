@@ -59,3 +59,31 @@ export function isTextEditingTarget(target) {
   const control = target?.closest?.('input,textarea,[contenteditable]');
   return Boolean(control && (control.tagName !== 'INPUT' || !['file', 'range', 'checkbox', 'radio', 'button', 'submit', 'reset', 'color', 'image', 'hidden'].includes(control.type)));
 }
+
+// Text files from Excel are often UTF-16 or Windows-1252 rather than UTF-8. "guessed" marks the
+// last case, where a few special characters may need a look.
+export function decodeTextFile(input) {
+  const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return { text: new TextDecoder('utf-16le').decode(bytes), guessed: false };
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return { text: new TextDecoder('utf-16be').decode(bytes), guessed: false };
+  try { return { text: new TextDecoder('utf-8', { fatal: true }).decode(bytes), guessed: false }; }
+  catch { return { text: new TextDecoder('windows-1252').decode(bytes), guessed: true }; }
+}
+
+// A phone's "12 megapixel" photo is 4032 × 3024, slightly over 12 million pixels. Photos up to
+// WORKING_PIXELS are used as they are; larger ones are reduced to that size when opened.
+export const WORKING_PIXELS = 12_600_000;
+export const PHOTO_PIXELS = 50_000_000;
+export function workingSize(width, height, limit = WORKING_PIXELS) {
+  const scale = Math.min(1, Math.sqrt(limit / (width * height)));
+  return scale === 1 ? { width, height } : { width: Math.max(1, Math.floor(width * scale)), height: Math.max(1, Math.floor(height * scale)) };
+}
+/** Opens a photo, reduced when it's too large to work on. Throws above 50 megapixels. */
+export async function openPhoto(file) {
+  const bitmap = await createImageBitmap(file).catch(() => { throw new Error('This image could not be read. Choose a valid JPG, PNG or WebP file.'); });
+  if (bitmap.width * bitmap.height > PHOTO_PIXELS) { bitmap.close(); throw new Error('Choose an image up to 50 megapixels. Resize it in Image studio first.'); }
+  const size = workingSize(bitmap.width, bitmap.height);
+  if (size.width === bitmap.width && size.height === bitmap.height) return { bitmap, reduced: false };
+  try { return { bitmap: await createImageBitmap(bitmap, { resizeWidth: size.width, resizeHeight: size.height, resizeQuality: 'high' }), reduced: true }; }
+  finally { bitmap.close(); }
+}
