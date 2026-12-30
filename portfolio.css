@@ -52,13 +52,21 @@
 .go { padding: 12px 20px; border-radius: 6px; background: var(--mark); font-weight: 600; font-size: 16px; color: #10191d; text-decoration: none; white-space: nowrap; }
 .go:hover { background: #fff; }
 
-/* Games are places, so their pictures get the whole screen. */
+/* Games are places, so their pictures run to the edges of the screen, one next to the other. */
+.scenes { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.scenes a { position: relative; display: block; height: 100%; overflow: hidden; color: #fff; text-decoration: none; }
+/* Taller than the frame, so the key hints at the bottom of the screenshots stay out of the picture. */
+.scenes img { position: absolute; inset: 0; width: 100%; height: 118%; object-fit: cover; transition: opacity .5s; }
+.scenes img + img { opacity: 0; }
+.scenes a:is(:hover, :focus-visible) img + img { opacity: 1; }
+.scenes a:focus-visible { outline-offset: -4px !important; }
+.scenes span { position: absolute; inset: auto 0 0; padding: 72px clamp(14px, 1.8vw, 32px) clamp(14px, 1.6vw, 26px); background: linear-gradient(transparent, rgba(6, 12, 16, .86) 70%); font-size: 15px; line-height: 1.4; }
+.scenes strong { display: block; font: 700 clamp(30px, 3.4vw, 60px)/1.05 'Saira Extra Condensed', Impact, sans-serif; }
 @media (min-width: 861px) {
-  #games .view { position: relative; z-index: 1; justify-content: flex-end; padding-bottom: 20px; }
-  #games .shots { position: absolute; inset: 0 0 0 auto; width: 100vw; }
-  #games .shots::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(from var(--tone) r g b / .96), rgb(from var(--tone) r g b / .8) 28%, transparent 62%); }
-  #games .shots img { position: absolute; inset: 0; height: 100%; aspect-ratio: auto; border-radius: 0; object-position: 50% 45%; }
-  #games .pager { position: relative; align-self: flex-end; padding: 6px 6px 6px 16px; border-radius: 8px; background: rgba(6, 12, 16, .72); color: #fff; }
+  #games .view { position: relative; z-index: 1; padding: 0; }
+  .scenes { position: absolute; inset: 0 0 0 auto; width: 62vw; gap: 4px; }
+  .scenes li:first-child a { mask-image: linear-gradient(90deg, transparent, #000 19%); }
+  .scenes li:first-child span { padding-left: 20%; }
 }
 
 .bench { display: grid; grid-template-columns: minmax(140px, 260px) minmax(0, 1fr); align-content: center; align-items: center; gap: clamp(24px, 3vw, 52px); }
@@ -85,6 +93,8 @@ body.home-page .after { display: grid; grid-template-columns: repeat(2, minmax(0
   .keys { display: none !important; }
   .view { grid-area: 2 / 1; justify-content: flex-start; padding: 16px var(--edge) 8px; }
   .shots { width: 100%; }
+  .scenes a { aspect-ratio: .72; border-radius: 6px; }
+  .scenes span { padding-top: 36px; font-size: 14px; }
   .info { grid-area: 3 / 1; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 20px; }
   .go { justify-self: start; }
   .bench { grid-template-columns: 92px minmax(0, 1fr); align-items: start; gap: 18px; }

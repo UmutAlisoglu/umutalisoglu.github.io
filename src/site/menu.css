@@ -144,18 +144,23 @@ html body.menu-look .workspace-progress li > span { background: transparent; bor
 html body.menu-look .workspace-progress li[aria-current="step"] > span { background: var(--mark); border-color: var(--mark); color: #10191d; }
 html body.menu-look .feedback-panel pre { background: rgba(6, 12, 16, .4) !important; color: var(--ink) !important; }
 
-/* Games page: one row per game, listed in games.js. */
-.game-list { display: grid; gap: clamp(48px, 7vw, 96px); margin: 0; padding: 0; list-style: none; }
-.game { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: center; gap: clamp(24px, 4vw, 64px); }
-.game-shot { display: block; overflow: hidden; border-radius: 6px; }
-.game-shot img { display: block; width: 100%; height: auto; transition: scale .5s cubic-bezier(.2, .8, .2, 1); }
+/* Games page: the games side by side, listed in games.js. The pictures give way on low screens, so the Play buttons stay in view. */
+.games-page .page-intro { max-width: none; padding: clamp(14px, 3vh, 40px) 0 clamp(16px, 2.6vh, 30px) !important; }
+.games-page .page-intro h1 { margin-bottom: 8px; }
+.games-page .page-intro > p { max-width: none !important; margin: 0; }
+.game-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(24px, 3vw, 48px); margin: 0; padding: 0; list-style: none; }
+.game { display: grid; grid-template-rows: subgrid; grid-row: span 6; padding-bottom: 48px; }
+.game-text { display: contents; }
+.game-shot { display: block; overflow: hidden; height: clamp(190px, 37svh, 460px); border-radius: 6px; }
+.game-shot img { display: block; width: 100%; height: 100%; object-fit: cover; transition: scale .5s cubic-bezier(.2, .8, .2, 1); }
 .game-shot:hover img { scale: 1.025; }
-html body.menu-look .game h2 { margin: 0; font: 700 clamp(40px, 4.4vw, 68px)/1 'Saira Extra Condensed', Impact, sans-serif !important; color: #fff; }
-.game p { margin: 14px 0 0; font-size: 17px; line-height: 1.6; color: var(--ink); }
-.game .game-kind { margin-top: 6px; font-size: 15px; color: var(--mark); }
-.game dl { display: grid; margin: 22px 0 26px; font-size: 15px; line-height: 1.4; }
+html body.menu-look .game h2 { margin: 18px 0 0; font: 700 clamp(36px, 3.4vw, 56px)/1 'Saira Extra Condensed', Impact, sans-serif !important; color: #fff; }
+.game p { margin: 10px 0 0 !important; font-size: 17px; line-height: 1.6; color: var(--ink); }
+.game .game-kind { margin-top: 4px !important; font-size: 15px; color: var(--mark); }
+.game .hero-actions { margin: 18px 0 0; }
+.game dl { display: grid; align-content: start; margin: 24px 0 0; font-size: 15px; line-height: 1.4; }
 .game dl div { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
 .game dt { color: var(--secondary); }
 .game dd { margin: 0; color: var(--ink); }
-@media (max-width: 860px) { .game { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 680px) { .game-list { grid-template-columns: minmax(0, 1fr); } .game-shot { height: auto; aspect-ratio: 1.6; } }
 @media (prefers-reduced-motion: reduce) { .game-shot img { transition: none; } }
