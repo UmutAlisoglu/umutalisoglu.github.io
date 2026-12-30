@@ -29,25 +29,22 @@ export const games = [
 
 const picture = ({ src, width, height, alt }, attributes) => `<img src="${src}" width="${width}" height="${height}" alt="${alt}" ${attributes} decoding="async">`;
 
-// The pictures of all games, one after the other, for the panel on the home page.
+// All games next to each other, for the panel on the home page. Pointing at a game shows its second picture.
 export function renderGameShots() {
-  const shots = games.flatMap(game => game.shots.map(shot => ({ ...shot, caption: `${game.name}: ${shot.caption}` })));
-  const images = shots.map((shot, index) => picture(shot, `${index ? '' : 'class="on" '}data-caption="${shot.caption}" loading="lazy"`)).join('');
-  const turn = shots.length > 1 ? '<button type="button" data-turn="-1" aria-label="Previous picture" hidden></button><button type="button" data-turn="1" aria-label="Next picture" hidden></button>' : '';
-  return `<div class="shots">${images}</div><div class="pager"><p>${shots[0].caption}</p>${turn}</div>`;
+  return `<ul class="scenes">${games.map(game => `<li><a href="${game.play}" aria-label="Play ${game.name}">${game.shots.slice(0, 2).map(shot => picture(shot, 'loading="lazy"')).join('')}<span><strong>${game.name}</strong>${game.kind}</span></a></li>`).join('')}</ul>`;
 }
 
 export const renderGameNames = () => games.map(game => `<a href="${game.about || game.play}">${game.name}</a>`).join(', ');
 
 export function renderGameList() {
-  return `<ul class="game-list">${games.map((game, index) => `<li class="game">
-    <a class="game-shot" href="${game.play}" aria-label="Play ${game.name}">${picture(game.shots[0], index ? 'loading="lazy"' : 'fetchpriority="high"')}</a>
+  return `<ul class="game-list">${games.map(game => `<li class="game">
+    <a class="game-shot" href="${game.play}" aria-label="Play ${game.name}">${picture(game.shots[0], 'fetchpriority="high"')}</a>
     <div class="game-text">
       <h2>${game.name}</h2>
       <p class="game-kind">${game.kind}</p>
       <p>${game.text}</p>
-      <dl>${game.facts.map(([term, value]) => `<div><dt>${term}</dt><dd>${value}</dd></div>`).join('')}</dl>
       <div class="hero-actions"><a class="button primary" href="${game.play}">Play ${game.name}</a>${game.about ? `<a class="text-link" href="${game.about}">Controls and details</a>` : ''}</div>
+      <dl>${game.facts.map(([term, value]) => `<div><dt>${term}</dt><dd>${value}</dd></div>`).join('')}</dl>
     </div>
   </li>`).join('')}</ul>`;
 }
