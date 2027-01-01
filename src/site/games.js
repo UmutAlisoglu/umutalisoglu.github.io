@@ -25,6 +25,19 @@ export const games = [
       { src: '/assets/screenshots/stoop-dive.webp', width: 1440, height: 761, alt: 'The falcon dives head first between two skyscrapers towards a glowing street', caption: 'Diving at 306 km/h' },
     ],
   },
+  {
+    // The finished build lives in public/kettlefall/. To update it, run `npx vite build --base ./` in the game's folder,
+    // copy dist/assets there and put the new file names into public/kettlefall/index.html.
+    name: 'Kettlefall',
+    kind: 'In German, computer only',
+    play: '/kettlefall/',
+    text: 'Four teams of enamel kettles fight it out on islands in a sea of tea. Take turns to aim, mind the wind and blow the ground away under the others. Play against friends at one keyboard or against the computer.',
+    facts: [['Play with', 'Mouse and keyboard'], ['Runs in', 'A current Chrome or Edge on a computer'], ['Players', '1 to 4, the computer takes the other teams']],
+    shots: [
+      { src: '/assets/screenshots/kettlefall.webp', width: 1280, height: 800, alt: 'A small teal kettle on a grassy island fires a rocket uphill at an orange kettle', caption: 'Firing uphill' },
+      { src: '/assets/screenshots/kettlefall-hit.webp', width: 1440, height: 900, alt: 'An explosion tears a crater into an island under a purple evening sky', caption: 'A hit at dusk' },
+    ],
+  },
 ];
 
 const picture = ({ src, width, height, alt }, attributes) => `<img src="${src}" width="${width}" height="${height}" alt="${alt}" ${attributes} decoding="async">`;

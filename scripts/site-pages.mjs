@@ -211,7 +211,7 @@ try {
     }
     await staticPage.getByRole('navigation').getByRole('link', { name: 'Projects', exact: true }).click();
     assert.equal(await staticPage.locator('.project-directory-grid article').count(), 3);
-    assert.equal(await staticPage.locator('#experiments .project-row').count(), 2);
+    assert.equal(await staticPage.locator('#experiments .project-row').count(), 3);
     assert.equal(await staticPage.getByRole('link', { name: 'Try the browser tools' }).isVisible(), true);
     await staticPage.goto(base + '/contact/'); assert.equal(await staticPage.locator('#feedback-form').isVisible(), false); assert.equal(await staticPage.locator('main a[href="mailto:umut@alisoglu.com"]').isVisible(), true); await staticContext.close();
   });
