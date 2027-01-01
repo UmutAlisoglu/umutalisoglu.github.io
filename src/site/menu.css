@@ -162,5 +162,6 @@ html body.menu-look .game h2 { margin: 18px 0 0; font: 700 clamp(36px, 3.4vw, 56
 .game dl div { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
 .game dt { color: var(--secondary); }
 .game dd { margin: 0; color: var(--ink); }
+@media (min-width: 981px) { .game-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 680px) { .game-list { grid-template-columns: minmax(0, 1fr); } .game-shot { height: auto; aspect-ratio: 1.6; } }
 @media (prefers-reduced-motion: reduce) { .game-shot img { transition: none; } }

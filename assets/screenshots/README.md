@@ -22,4 +22,4 @@ Homepage menu (24 December 2026): `fileforge-pdf-editor.webp` and `pcb-art-studi
 
 The `.webp` copies of the two board previews (`pcb-art-studio`, `nfc-card`) have transparent corners, so they sit on any page colour.
 
-Games page (29 December 2026): `stoop.webp` and `stoop-dive.webp` are actual frames of the game Stoop.
+Games page (29 December 2026): `stoop.webp` and `stoop-dive.webp` are actual frames of the game Stoop. `kettlefall.webp` and `kettlefall-hit.webp` (1 January 2027) are actual frames of the game Kettlefall with its status bars hidden.
